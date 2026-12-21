@@ -1,0 +1,19 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Đã xảy ra lỗi";
+}
+
+<section class="card-ui p-4 p-lg-5 text-center mx-auto" style="max-width: 640px;" aria-labelledby="errTitle">
+    <span class="icon-tile mx-auto" style="background:#FEF2F2;color:var(--color-destructive);" aria-hidden="true">
+        <i class="bi bi-exclamation-octagon"></i>
+    </span>
+    <h1 id="errTitle" class="h3 fw-bold mb-2">Đã xảy ra lỗi khi xử lý yêu cầu</h1>
+    <p class="text-muted-soft mb-4">Vui lòng thử lại hoặc quay về trang chủ để tiếp tục sử dụng hệ thống nhận diện.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted-soft font-mono mb-4">Mã yêu cầu: @Model.RequestId</p>
+    }
+    <a class="btn-ui btn-primary-ui" asp-controller="Home" asp-action="Index">
+        <i class="bi bi-house" aria-hidden="true"></i>Quay về Trang chủ
+    </a>
+</section>

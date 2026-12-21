@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-webapp",
+      "type": "shell",
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+        }
+      },
+      "command": "Get-CimInstance Win32_Process -Filter \"Name='dotnet.exe' OR Name='CurrencyRecognitionWeb.exe'\" | Where-Object { $_.CommandLine -like '*CurrencyRecognitionWeb*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } ; Start-Sleep -Milliseconds 300 ; dotnet build \"${workspaceFolder}/WebApp/CurrencyRecognitionWeb.csproj\" /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "start-ai-service",
+      "type": "shell",
+      "command": "${workspaceFolder}/AIService/.venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8001",
+      "options": {
+        "cwd": "${workspaceFolder}/AIService",
+        "env": {
+          "PYTHONUTF8": "1"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "python",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Started server process",
+          "endsPattern": "Application startup complete"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}
+

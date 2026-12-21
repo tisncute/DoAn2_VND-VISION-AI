@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Mô hình AI & Thực nghiệm";
+}
+
+<header class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <div class="section-label mb-1">Mô hình AI</div>
+        <h1>Kiến trúc & đánh giá mô hình</h1>
+        <p>Thực nghiệm trên ảnh tiền Việt Nam thật (Kaggle + 336 ảnh tự chụp, 499 mẫu kiểm thử độc lập), kết hợp suy luận đa góc nhìn và bộ lọc vật thể lạ 2 tầng.</p>
+    </div>
+    <a class="btn-ui btn-primary-ui" asp-controller="Recognize" asp-action="Index">
+        <i class="bi bi-play-circle" aria-hidden="true"></i>Thử nhận diện
+    </a>
+</header>
+
+<section class="mb-5" aria-label="Chỉ số chính">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">96,53%</div><div class="lbl">Độ chính xác thực tế</div><div class="sub">306/317 ảnh · Test gốc 92,79%</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">92,91%</div><div class="lbl">Macro F1</div><div class="sub">Tập Test 499 ảnh</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">100%</div><div class="lbl">Chặn vật thể lạ</div><div class="sub">0 lỗi chặn nhầm tiền thật</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">2,83 MB</div><div class="lbl">Bản TFLite Android</div><div class="sub">Nhỏ hơn 9,5× · khớp 60/60</div></div></div>
+    </div>
+</section>
+
+<section class="card-ui mb-5" aria-labelledby="cmpTitle">
+    <div class="p-4 pb-3">
+        <h2 id="cmpTitle" class="h5 fw-bold mb-0">So sánh các mô hình</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-ui align-middle">
+            <caption class="visually-hidden">Bảng so sánh độ chính xác, tốc độ và dung lượng các mô hình</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Mô hình</th>
+                    <th scope="col" class="text-end">Accuracy</th>
+                    <th scope="col" class="text-end">Macro F1</th>
+                    <th scope="col" class="text-end">Tốc độ</th>
+                    <th scope="col" class="text-end">Dung lượng</th>
+                    <th scope="col">Triển khai</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row" class="fw-semibold">Custom CNN (4 khối Conv2D)</th>
+                    <td class="text-end num">84,97%</td>
+                    <td class="text-end num">84,70%</td>
+                    <td class="text-end num">7,42 ms</td>
+                    <td class="text-end num">424.522 TS</td>
+                    <td><span class="tag">Đối chứng</span></td>
+                </tr>
+                <tr class="is-primary">
+                    <th scope="row" class="fw-bold">MobileNetV2 + TTA + OOD 2 tầng</th>
+                    <td class="text-end num fw-bold text-accent">96,53%</td>
+                    <td class="text-end num fw-bold">92,91%</td>
+                    <td class="text-end num">~200 ms CPU</td>
+                    <td class="text-end num">26,95 MB</td>
+                    <td><span class="tag green">Web & iPhone</span></td>
+                </tr>
+                <tr>
+                    <th scope="row" class="fw-semibold">MobileNetV2 TFLite (lượng tử hóa)</th>
+                    <td class="text-end num">Khớp 60/60</td>
+                    <td class="text-end num">Bảo toàn</td>
+                    <td class="text-end num">Realtime</td>
+                    <td class="text-end num fw-bold">2,83 MB</td>
+                    <td><span class="tag blue">Android Offline</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="figTitle">
+    <h2 id="figTitle" class="h5 fw-bold mb-3">Kết quả thực nghiệm</h2>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>1. Đường cong huấn luyện (Accuracy & Loss)</figcaption>
+                <img src="~/images/model/training_curves.png" alt="Đồ thị Accuracy và Loss qua các epoch của Custom CNN và MobileNetV2" loading="lazy" />
+            </figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>2. Ma trận nhầm lẫn</figcaption>
+                <img src="~/images/model/confusion_matrix.png" alt="Ma trận nhầm lẫn 10 lớp của MobileNetV2 trên tập kiểm thử" loading="lazy" />
+            </figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>3. Trường hợp khó & Grad-CAM</figcaption>
+                <img src="~/images/model/edge_cases_gradcam.png" alt="Ảnh kiểm thử trường hợp khó kèm bản đồ nhiệt Grad-CAM" loading="lazy" />
+            </figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>4. Sơ đồ đường ống xử lý</figcaption>
+                <img src="~/images/model/pipeline.jpg" alt="Sơ đồ kiến trúc đường ống xử lý AI" loading="lazy" />
+            </figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>5. Dự đoán trên 10 lớp ảnh thật</figcaption>
+                <img src="~/images/model/test_predictions.png" alt="Kết quả dự đoán của MobileNetV2 trên ảnh thật của 10 lớp" loading="lazy" />
+            </figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card-ui figure-ui p-3 h-100 mb-0">
+                <figcaption>6. Phân phối dữ liệu & tăng cường ảnh</figcaption>
+                <img src="~/images/model/augmentation.png" alt="Ví dụ các phép tăng cường ảnh" class="mb-2" loading="lazy" />
+                <img src="~/images/model/distribution.png" alt="Biểu đồ phân phối số lượng ảnh theo lớp" loading="lazy" />
+            </figure>
+        </div>
+    </div>
+</section>

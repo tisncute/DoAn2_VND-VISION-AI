@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: vnd-vision-ai-engine
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./AIService/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_PATH
+        value: /app/models/best_mobilenetv2_currency.keras
+      - key: PYTHONUTF8
+        value: "1"
+
+  - type: web
+    name: vnd-vision-ai
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./WebApp/Dockerfile
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AIService__BaseUrl
+        fromService:
+          type: web
+          name: vnd-vision-ai-engine
+          envVarKey: RENDER_EXTERNAL_URL

@@ -1,0 +1,9 @@
+tensorflow-cpu==2.18.*
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+pillow
+gtts
+numpy
+

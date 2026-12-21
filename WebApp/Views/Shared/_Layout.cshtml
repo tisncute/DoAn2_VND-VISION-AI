@@ -1,0 +1,105 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string c, string a) => ctrl == c && act == a ? "active" : "";
+    string Current(string c, string a) => ctrl == c && act == a ? "page" : "false";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị — Web, iPhone PWA và Android Offline." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="VNĐ Vision AI" />
+    <meta name="theme-color" content="#1E40AF" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="~/manifest.json" />
+    <title>@ViewData["Title"] — Hệ thống AI Nhận diện Mệnh giá Tiền Việt Nam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
+
+    <header class="site-header sticky-top">
+        <nav class="navbar navbar-expand-lg py-2" aria-label="Điều hướng chính">
+            <div class="container">
+                <a class="brand" asp-controller="Home" asp-action="Index" aria-label="VNĐ Vision AI — Trang chủ">
+                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                        <rect width="40" height="40" rx="10" fill="#1E40AF" />
+                        <rect x="7" y="12" width="26" height="16" rx="3" stroke="#fff" stroke-width="2.2" />
+                        <circle cx="20" cy="20" r="4.2" stroke="#86EFAC" stroke-width="2.2" />
+                    </svg>
+                    <span>
+                        <span class="brand-name">VNĐ Vision AI</span>
+                        <span class="brand-sub">Hỗ trợ người khiếm thị</span>
+                    </span>
+                </a>
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu điều hướng">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto my-2 my-lg-0 gap-1">
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Home","Index")" aria-current="@Current("Home","Index")" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house" aria-hidden="true"></i>Trang chủ
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Recognize","Index")" aria-current="@Current("Recognize","Index")" asp-controller="Recognize" asp-action="Index">
+                                <i class="bi bi-image" aria-hidden="true"></i>Nhận diện ảnh
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Recognize","Webcam")" aria-current="@Current("Recognize","Webcam")" asp-controller="Recognize" asp-action="Webcam">
+                                <i class="bi bi-camera-video" aria-hidden="true"></i>Webcam
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Home","Model")" aria-current="@Current("Home","Model")" asp-controller="Home" asp-action="Model">
+                                <i class="bi bi-cpu" aria-hidden="true"></i>Mô hình AI
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Recognize" asp-action="Mobile">
+                                <i class="bi bi-phone" aria-hidden="true"></i>App iPhone
+                            </a>
+                        </li>
+                    </ul>
+                    <span id="navAiStatus" class="status-chip" role="status" aria-live="polite">
+                        <span class="ai-dot warn" aria-hidden="true"></span>Đang kiểm tra AI...
+                    </span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content" class="container py-4 py-lg-5" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong>VNĐ Vision AI</strong>
+                <span class="mx-2" aria-hidden="true">·</span>
+                Đồ án Cơ sở 02 — Xây dựng hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị
+            </div>
+            <div>SV: Lê Dương Huỳnh Tín · <span class="font-mono">222908</span> · DH23TIN09</div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

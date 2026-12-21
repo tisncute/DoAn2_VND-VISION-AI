@@ -1,0 +1,149 @@
+@using CurrencyRecognitionWeb.Models
+@{
+    ViewData["Title"] = "Trang chủ";
+    var health = ViewBag.Health as AiHealth ?? new AiHealth();
+    var hasApk = (bool)(ViewBag.HasApk ?? false);
+    var ready = health.Online && health.ModelLoaded;
+}
+
+<section class="hero mb-5" aria-labelledby="heroTitle">
+    <div class="row g-5 align-items-center">
+        <div class="col-lg-7">
+            <span class="eyebrow"><i class="bi bi-universal-access" aria-hidden="true"></i>Đồ án Cơ sở 02 · Trí tuệ nhân tạo</span>
+            <h1 id="heroTitle">Hệ thống AI nhận diện <span class="hl">mệnh giá tiền Việt Nam</span> hỗ trợ người khiếm thị</h1>
+            <p class="lead-ui">
+                Đưa tờ tiền vào camera hoặc chọn ảnh — hệ thống nhận diện 9 mệnh giá từ 1.000₫ đến 500.000₫
+                và đọc kết quả bằng giọng tiếng Việt. Dùng được trên máy tính, iPhone và Android (không cần mạng).
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                <a class="btn-ui btn-primary-ui" asp-controller="Recognize" asp-action="Index">
+                    <i class="bi bi-upload" aria-hidden="true"></i>Nhận diện từ ảnh
+                </a>
+                <a class="btn-ui btn-outline-ui" asp-controller="Recognize" asp-action="Webcam">
+                    <i class="bi bi-camera-video" aria-hidden="true"></i>Dùng Webcam
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card-ui p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 section-label mb-0">Trạng thái hệ thống</h2>
+                    <span class="tag @(ready ? "green" : "")">
+                        <span class="ai-dot @(ready ? "online" : "warn")" aria-hidden="true"></span>
+                        @(ready ? "Đang hoạt động" : "Đang khởi động")
+                    </span>
+                </div>
+                <ul class="spec-list">
+                    <li><span class="k">Mô hình</span><span class="v">MobileNetV2</span></li>
+                    <li><span class="k">Độ chính xác thực tế</span><span class="v">96,53%</span></li>
+                    <li><span class="k">Lọc vật thể lạ</span><span class="v">OOD 2 tầng</span></li>
+                    <li><span class="k">Ngưỡng tin cậy</span><span class="v">@(health.ConfThreshold > 0 ? health.ConfThreshold : 70)%</span></li>
+                    <li><span class="k">Bản Android offline</span><span class="v">2,83 MB</span></li>
+                </ul>
+                @if (!string.IsNullOrEmpty(health.Message))
+                {
+                    <div class="alert-ui warn mt-3 small" role="alert">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i><span>@health.Message</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="kpiTitle">
+    <h2 id="kpiTitle" class="visually-hidden">Số liệu nổi bật</h2>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">9</div><div class="lbl">Mệnh giá</div><div class="sub">1.000₫ – 500.000₫</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">96,5%</div><div class="lbl">Chính xác</div><div class="sub">317 ảnh tiền thật</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">~0,2s</div><div class="lbl">Mỗi lần quét</div><div class="sub">Suy luận trên CPU</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card-ui kpi"><div class="num">3</div><div class="lbl">Nền tảng</div><div class="sub">Web · iPhone · Android</div></div></div>
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="featTitle">
+    <div class="mb-4">
+        <div class="section-label mb-1">Chức năng</div>
+        <h2 id="featTitle" class="h3 fw-bold mb-0">Chọn cách nhận diện phù hợp</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <a class="card-link" asp-controller="Recognize" asp-action="Index">
+                <div class="card-ui p-4 h-100">
+                    <span class="icon-tile" aria-hidden="true"><i class="bi bi-image"></i></span>
+                    <h3 class="card-title-ui">Nhận diện từ ảnh</h3>
+                    <p class="text-muted-soft mb-0">Tải ảnh tờ tiền, xem xác suất Top 5, bản đồ nhiệt Grad-CAM và nghe đọc kết quả.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card-link" asp-controller="Recognize" asp-action="Webcam">
+                <div class="card-ui p-4 h-100">
+                    <span class="icon-tile" aria-hidden="true"><i class="bi bi-camera-video"></i></span>
+                    <h3 class="card-title-ui">Webcam thời gian thực</h3>
+                    <p class="text-muted-soft mb-0">Tự động quét liên tục, chỉ đọc khi kết quả ổn định 2 khung hình liên tiếp.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card-link" asp-controller="Recognize" asp-action="Mobile">
+                <div class="card-ui p-4 h-100">
+                    <span class="icon-tile" aria-hidden="true"><i class="bi bi-phone"></i></span>
+                    <h3 class="card-title-ui">App iPhone (PWA)</h3>
+                    <p class="text-muted-soft mb-0">Giao diện toàn màn hình, chạm bất kỳ đâu để quét bằng camera sau.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card-link" asp-controller="Home" asp-action="Model">
+                <div class="card-ui p-4 h-100">
+                    <span class="icon-tile" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+                    <h3 class="card-title-ui">Đánh giá mô hình</h3>
+                    <p class="text-muted-soft mb-0">So sánh Custom CNN, MobileNetV2 và bản TFLite kèm biểu đồ thực nghiệm.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="howTitle">
+    <div class="card-ui p-4 p-lg-5">
+        <div class="section-label mb-1">Cách dùng</div>
+        <h2 id="howTitle" class="h3 fw-bold mb-4">3 bước đơn giản</h2>
+        <ol class="row g-4 list-unstyled mb-0">
+            <li class="col-md-4 d-flex gap-3">
+                <span class="step-num" aria-hidden="true">1</span>
+                <div><h3 class="h6 fw-bold mb-1">Đưa tờ tiền vào khung</h3><p class="text-muted-soft mb-0">Giữ tờ tiền nằm ngang, đủ sáng, trong khung nét đứt.</p></div>
+            </li>
+            <li class="col-md-4 d-flex gap-3">
+                <span class="step-num" aria-hidden="true">2</span>
+                <div><h3 class="h6 fw-bold mb-1">AI phân tích</h3><p class="text-muted-soft mb-0">Mô hình nhận diện và loại bỏ vật thể không phải tiền.</p></div>
+            </li>
+            <li class="col-md-4 d-flex gap-3">
+                <span class="step-num" aria-hidden="true">3</span>
+                <div><h3 class="h6 fw-bold mb-1">Nghe kết quả</h3><p class="text-muted-soft mb-0">Mệnh giá được đọc to bằng tiếng Việt, kèm độ tin cậy.</p></div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="cta-band" aria-labelledby="ctaTitle">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <h2 id="ctaTitle" class="mb-2">Mang trợ lý nhận diện tiền theo bên mình</h2>
+            <p class="mb-0">Cài App lên màn hình chính iPhone, hoặc tải bản Android chạy hoàn toàn không cần Internet — có đọc giọng nói và rung phân biệt mệnh giá.</p>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
+            <a class="btn-ui btn-accent" asp-controller="Recognize" asp-action="Mobile">
+                <i class="bi bi-phone" aria-hidden="true"></i>Mở App iPhone
+            </a>
+            @if (hasApk)
+            {
+                <a class="btn-ui btn-outline-ui" href="~/downloads/NhanDienTienAI.apk" download>
+                    <i class="bi bi-android2" aria-hidden="true"></i>Tải APK Android
+                </a>
+            }
+        </div>
+    </div>
+</section>

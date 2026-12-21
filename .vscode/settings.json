@@ -1,0 +1,6 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/AIService/.venv/Scripts/python.exe",
+  "dotnet.defaultSolution": "CurrencyRecognitionWeb.slnx",
+  "files.encoding": "utf8"
+}
+

@@ -1,0 +1,193 @@
+@using CurrencyRecognitionWeb.Models
+@{
+    ViewData["Title"] = "Webcam thời gian thực";
+    var health = ViewBag.Health as AiHealth ?? new AiHealth();
+}
+
+<header class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <div class="section-label mb-1">Webcam</div>
+        <h1>Nhận diện thời gian thực qua Webcam</h1>
+        <p>Đưa tờ tiền vào khung nét đứt. Hệ thống tự cắt vùng khung, lọc vật thể lạ và đọc kết quả khi ổn định.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-ui btn-outline-ui btn-sm-ui" asp-action="Mobile"><i class="bi bi-phone" aria-hidden="true"></i>Bản iPhone</a>
+        <a class="btn-ui btn-outline-ui btn-sm-ui" asp-action="Index"><i class="bi bi-upload" aria-hidden="true"></i>Tải ảnh lên</a>
+    </div>
+</header>
+
+@if (!health.Online || !health.ModelLoaded)
+{
+    <div class="alert-ui warn mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>@(health.Message ?? "Dịch vụ AI đang khởi động, vui lòng đợi vài giây.")</span>
+    </div>
+}
+
+<form id="tokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="card-ui p-3 p-md-4" aria-label="Camera">
+            <div class="camera-frame mb-3">
+                <video id="video" autoplay playsinline muted aria-label="Hình ảnh từ webcam"></video>
+                <div class="camera-guide" aria-hidden="true"></div>
+                <div id="cameraEmpty" class="camera-empty">
+                    <i class="bi bi-camera-video-off" aria-hidden="true"></i>
+                    <span class="fw-semibold">Camera đang tắt</span>
+                    <span class="small">Bấm “Bật Webcam” để bắt đầu</span>
+                </div>
+            </div>
+            <canvas id="canvas" width="384" height="256" class="d-none"></canvas>
+
+            <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-ui btn-primary-ui" id="btnStart"><i class="bi bi-play-fill" aria-hidden="true"></i>Bật Webcam</button>
+                    <button type="button" class="btn-ui btn-danger-ui" id="btnStop" disabled><i class="bi bi-stop-fill" aria-hidden="true"></i>Tắt</button>
+                    <button type="button" class="btn-ui btn-accent" id="btnSnap" disabled><i class="bi bi-camera" aria-hidden="true"></i>Chụp & đọc</button>
+                </div>
+                <fieldset class="d-flex flex-wrap gap-3 m-0">
+                    <legend class="visually-hidden">Tùy chọn</legend>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="chkAuto" checked />
+                        <label class="form-check-label" for="chkAuto">Tự quét</label>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="chkVoice" checked />
+                        <label class="form-check-label" for="chkVoice">Giọng đọc</label>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="chkCam" checked />
+                        <label class="form-check-label" for="chkCam">Grad-CAM</label>
+                    </div>
+                </fieldset>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="card-ui p-4 h-100 d-flex flex-column" aria-labelledby="liveTitle">
+            <h2 id="liveTitle" class="h5 fw-bold mb-3">Kết quả trực tiếp</h2>
+            <div id="liveBanner" class="result-banner mb-3" role="status" aria-live="polite">
+                <div class="status-txt">Chưa bật camera</div>
+                <div class="value">Sẵn sàng quét tiền</div>
+            </div>
+            <div id="gradcamWrap" class="mb-3 d-none">
+                <div class="small fw-semibold text-muted-soft mb-2">Bản đồ nhiệt Grad-CAM</div>
+                <img id="gradcamImg" class="preview" style="max-height:200px" alt="Bản đồ nhiệt vùng mô hình chú ý" />
+            </div>
+            <div id="topProbs" class="mb-3"></div>
+            <div class="mt-auto pt-3 small text-muted-soft font-mono" style="border-top:1px solid var(--color-border)" id="inferInfo">
+                Thời gian suy luận: -- ms
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const btnStart = document.getElementById("btnStart");
+    const btnStop = document.getElementById("btnStop");
+    const btnSnap = document.getElementById("btnSnap");
+    const liveBanner = document.getElementById("liveBanner");
+    const gradcamWrap = document.getElementById("gradcamWrap");
+    const gradcamImg = document.getElementById("gradcamImg");
+    const topProbs = document.getElementById("topProbs");
+    const inferInfo = document.getElementById("inferInfo");
+    const cameraEmpty = document.getElementById("cameraEmpty");
+    const token = document.querySelector('#tokenForm input[name="__RequestVerificationToken"]').value;
+
+    let stream = null, timer = null, busy = false;
+    let lastClass = null, stableHits = 0, lastSpokenAt = 0;
+
+    function setBanner(cls, status, value) {
+        liveBanner.className = "result-banner mb-3 " + (cls || "");
+        liveBanner.innerHTML = `<div class="status-txt">${status}</div><div class="value">${value}</div>`;
+    }
+
+    async function startCam() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setBanner("unsure", "Trình duyệt chặn Webcam", "Cần HTTPS hoặc localhost");
+            return;
+        }
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: 640, height: 480 }, audio: false });
+            video.srcObject = stream;
+            cameraEmpty.classList.add("d-none");
+            btnStart.disabled = true; btnStop.disabled = false; btnSnap.disabled = false;
+            setBanner("", "Đang hoạt động", "Đưa tờ tiền vào khung");
+            timer = setInterval(() => { if (document.getElementById("chkAuto").checked) captureAndSend(false); }, 1200);
+        } catch (err) {
+            setBanner("unsure", "Không mở được camera", err.message);
+        }
+    }
+
+    function stopCam() {
+        if (timer) { clearInterval(timer); timer = null; }
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        video.srcObject = null;
+        cameraEmpty.classList.remove("d-none");
+        btnStart.disabled = false; btnStop.disabled = true; btnSnap.disabled = true;
+        setBanner("", "Đã tắt camera", "Bấm Bật Webcam để tiếp tục");
+    }
+
+    async function captureAndSend(forceSpeak) {
+        if (!stream || busy || video.readyState < 2) return;
+        busy = true;
+        try {
+            const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+            const cw = Math.round(vw * 0.78), ch = Math.round(vh * 0.72);
+            ctx.drawImage(video, Math.round((vw - cw) / 2), Math.round((vh - ch) / 2), cw, ch, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.85));
+            const fd = new FormData();
+            fd.append("frame", blob, "roi_webcam.jpg");
+            fd.append("gradcam", document.getElementById("chkCam").checked ? "true" : "false");
+            fd.append("audio", forceSpeak ? "true" : "false");
+            fd.append("roi", "true");
+
+            const resp = await fetch("/Recognize/Frame", { method: "POST", headers: { "RequestVerificationToken": token }, body: fd });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || "Lỗi nhận diện");
+
+            if (!forceSpeak) {
+                if (data.status === "ok" && data.predictedClass === lastClass) stableHits++;
+                else { lastClass = data.status === "ok" ? data.predictedClass : null; stableHits = data.status === "ok" ? 1 : 0; }
+                if (data.status === "ok" && stableHits < 2) return;
+            }
+
+            const now = Date.now();
+            if (!forceSpeak && data.status === "ok" && stableHits === 2 && now - lastSpokenAt > 4000) {
+                lastSpokenAt = now;
+                if (document.getElementById("chkVoice").checked) VndAudio.playBase64OrSpeak(null, data.sentence);
+            } else if (forceSpeak && document.getElementById("chkVoice").checked) {
+                VndAudio.playBase64OrSpeak(data.audio, data.sentence);
+            }
+
+            const cls = data.status === "ok" ? "ok" : (data.status === "khong_chac" ? "unsure" : "notmoney");
+            const statusTxt = data.status === "ok" ? `Độ tin cậy ${data.confidence.toFixed(1)}%` : (data.status === "khong_chac" ? "Chưa chắc chắn" : "Không phải tiền");
+            setBanner(cls, statusTxt, data.label);
+            inferInfo.textContent = `Thời gian suy luận: ${data.inferenceMs.toFixed(0)} ms`;
+
+            if (data.gradcam) { gradcamImg.src = data.gradcam; gradcamWrap.classList.remove("d-none"); }
+            if (data.top) {
+                topProbs.innerHTML = '<div class="section-label mb-3">Xác suất Top 3</div>' + data.top.map((p, i) =>
+                    `<div class="prob-row ${i === 0 ? "top" : ""}">
+                        <div class="meta"><span>${p.label}</span><span class="p">${p.prob.toFixed(1)}%</span></div>
+                        <div class="prob-track" role="presentation"><div class="prob-fill" style="width:${p.prob}%"></div></div>
+                     </div>`
+                ).join("");
+            }
+        } catch (err) {
+            setBanner("unsure", "Lỗi", err.message);
+        } finally { busy = false; }
+    }
+
+    btnStart.addEventListener("click", startCam);
+    btnStop.addEventListener("click", stopCam);
+    btnSnap.addEventListener("click", () => captureAndSend(true));
+    window.addEventListener("beforeunload", stopCam);
+</script>
+}

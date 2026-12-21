@@ -1,0 +1,16 @@
+.git
+.github
+.vscode
+**/.venv
+**/__pycache__
+**/bin
+**/obj
+MobileApp
+tools
+design-system
+WebApp/certs
+WebApp/wwwroot/downloads/*.apk
+*.apk
+*.docx
+*.ps1
+*.bat

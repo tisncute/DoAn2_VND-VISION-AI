@@ -1,0 +1,33 @@
+name: Build & Verify CurrencyRecognitionWeb
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore & Build ASP.NET Core MVC
+        run: |
+          dotnet restore WebApp/CurrencyRecognitionWeb.csproj
+          dotnet build WebApp/CurrencyRecognitionWeb.csproj --configuration Release --no-restore
+
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check AIService
+        run: python -m py_compile AIService/currency_model.py AIService/main.py
+

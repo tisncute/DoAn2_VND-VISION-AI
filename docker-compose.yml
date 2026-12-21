@@ -1,0 +1,23 @@
+services:
+  aiservice:
+    build:
+      context: .
+      dockerfile: AIService/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - MODEL_PATH=/app/models/best_mobilenetv2_currency.keras
+    restart: unless-stopped
+
+  webapp:
+    build:
+      context: .
+      dockerfile: WebApp/Dockerfile
+    ports:
+      - "5050:8080"
+    depends_on:
+      - aiservice
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - AIService__BaseUrl=http://aiservice:8001/
+    restart: unless-stopped

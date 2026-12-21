@@ -1,0 +1,469 @@
+@using CurrencyRecognitionWeb.Models
+@{
+    Layout = null;
+    var health = ViewBag.Health as AiHealth ?? new AiHealth();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>VNĐ Vision AI — App iPhone / Mobile</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VNĐ Vision AI" />
+    <meta name="theme-color" content="#1E40AF" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" />
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+            background: #0B1220; color: #fff;
+            font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            user-select: none; -webkit-user-select: none;
+        }
+        .app-shell {
+            display: flex; flex-direction: column; height: 100dvh;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .result-banner {
+            padding: 14px 16px; text-align: center;
+            background: #1E40AF; transition: background-color 0.2s ease; cursor: pointer;
+        }
+        .result-banner.ok { background: #15803D; }
+        .result-banner.unsure { background: #B45309; }
+        .result-banner.notmoney { background: #334155; }
+        .result-title { font-family: 'Lexend', sans-serif; font-size: clamp(28px, 8vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+        .result-sub { font-size: 15px; color: #F1F5F9; margin-top: 4px; font-weight: 600; }
+
+        .cam-stage {
+            position: relative; flex: 1; background: #000; overflow: hidden;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .cam-stage video { width: 100%; height: 100%; object-fit: cover; }
+        .cam-stage .photo-preview {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: contain; background: #050914; display: none; z-index: 2;
+        }
+        .cam-stage .photo-preview.show { display: block; }
+        .guide-box {
+            position: absolute; width: 84%; aspect-ratio: 1.6 / 1;
+            border: 3px dashed #93C5FD; border-radius: 18px; pointer-events: none;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+            transition: border-color 0.2s ease;
+        }
+        .guide-box.hidden { display: none; }
+        .guide-box.scanning { border-color: #86EFAC; }
+        :focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; }
+        @@media (prefers-reduced-motion: reduce) { .pulse-dot { animation: none; } * { transition-duration: 0.01ms !important; } }
+        .status-pill {
+            position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.76); color: #fff; padding: 8px 16px;
+            border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+            max-width: 92%; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .pulse-dot {
+            width: 9px; height: 9px; border-radius: 50%; background: #22c55e; flex-shrink: 0;
+            animation: pulse 1.2s infinite;
+        }
+        @@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.75)} }
+        .start-overlay {
+            position: absolute; inset: 0; background: rgba(11, 18, 32, 0.94);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 24px; text-align: center; z-index: 5;
+        }
+        .btn-big-start {
+            background: #15803D; color: #fff; border: none; border-radius: 14px;
+            padding: 18px 28px; font-family: 'Lexend', sans-serif; font-size: 20px; font-weight: 700; width: 100%; max-width: 320px;
+            min-height: 60px; cursor: pointer;
+        }
+        .controls {
+            background: #0F172A; padding: 10px; border-top: 1px solid #1E293B;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        }
+        .tile-btn {
+            min-height: 56px; border-radius: 12px; border: 1px solid #475569;
+            background: #1E293B; color: #fff; font-family: 'Lexend', sans-serif; font-size: 13.5px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+        }
+        .tile-btn.active { background: #15803D; border-color: #4ADE80; }
+        .tile-btn.blue { background: #1E40AF; border-color: #60A5FA; }
+        .tile-btn.teal { background: #1E3A8A; border-color: #93C5FD; }
+        .modal-bg {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+            display: none; align-items: center; justify-content: center; padding: 20px; z-index: 20;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-card {
+            background: #1e293b; border-radius: 18px; padding: 20px; width: 100%; max-width: 380px;
+            border: 1px solid #334155;
+        }
+        .modal-card h3 { margin: 0 0 12px; font-family: 'Lexend', sans-serif; font-size: 19px; color: #93C5FD; }
+        .modal-card ol { padding-left: 20px; margin: 0 0 16px; line-height: 1.6; font-size: 15px; color: #e2e8f0; }
+        .modal-close {
+            width: 100%; height: 46px; border: none; border-radius: 12px;
+            background: #1E40AF; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <form id="tokenForm" style="display:none">@Html.AntiForgeryToken()</form>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none" />
+    <canvas id="canvas" width="640" height="400" style="display:none"></canvas>
+
+    <div class="app-shell">
+        <div id="banner" class="result-banner" role="button" tabindex="0" aria-live="polite" aria-label="Chạm để nghe đọc lại kết quả">
+            <div id="resTitle" class="result-title">VNĐ VISION AI</div>
+            <div id="resSub" class="result-sub">
+                @(health.Online && health.ModelLoaded ? "Sẵn sàng • Chạm màn hình để quét" : "Đang kết nối dịch vụ AI...")
+            </div>
+        </div>
+
+        <div id="camStage" class="cam-stage" role="button" tabindex="0" aria-label="Chạm toàn màn hình để quét tờ tiền">
+            <video id="video" autoplay playsinline webkit-playsinline muted></video>
+            <img id="photoPreview" class="photo-preview" alt="Ảnh tờ tiền đã chọn" />
+            <div id="guideBox" class="guide-box" aria-hidden="true"></div>
+            <div id="statusPill" class="status-pill" style="z-index: 3;" role="status" aria-live="polite">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span id="statusTxt">Đưa tờ tiền vào khung xanh • Chạm để quét</span>
+            </div>
+
+            <div id="startOverlay" class="start-overlay">
+                <i class="bi bi-cash-coin" style="font-size:64px;color:#86EFAC;margin-bottom:12px;" aria-hidden="true"></i>
+                <h2 style="margin:0 0 8px;font-family:'Lexend',sans-serif;font-weight:700;font-size:24px;">Hệ thống AI Nhận diện Tiền Việt Nam</h2>
+                <p style="margin:0 0 22px;color:#E2E8F0;font-size:15.5px;max-width:310px;line-height:1.5;">
+                    Hỗ trợ người khiếm thị — bấm nút bên dưới để bật Camera sau iPhone và mở khóa giọng đọc tiếng Việt tự động.
+                </p>
+                <button type="button" id="btnStart" class="btn-big-start">
+                    <i class="bi bi-camera-video-fill" aria-hidden="true"></i> BẮT ĐẦU QUÉT
+                </button>
+                <button type="button" id="btnPickInitial" class="tile-btn blue" style="margin-top:12px;width:100%;max-width:320px;">
+                    <i class="bi bi-image" aria-hidden="true"></i> Hoặc chụp / chọn ảnh có sẵn
+                </button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button type="button" id="btnAuto" class="tile-btn active" aria-pressed="true"><i class="bi bi-bullseye" aria-hidden="true"></i>Tự quét</button>
+            <button type="button" id="btnVoice" class="tile-btn active" aria-pressed="true"><i class="bi bi-volume-up-fill" aria-hidden="true"></i>Giọng đọc</button>
+            <button type="button" id="btnPhoto" class="tile-btn blue"><i class="bi bi-camera-fill" aria-hidden="true"></i>Chọn ảnh</button>
+            <button type="button" id="btnScanNow" class="tile-btn teal"><i class="bi bi-upc-scan" aria-hidden="true"></i>Quét ngay</button>
+            <button type="button" id="btnGuide" class="tile-btn"><i class="bi bi-apple" aria-hidden="true"></i>Cài iPhone</button>
+            <a href="/" class="tile-btn" style="text-decoration:none;"><i class="bi bi-house-door" aria-hidden="true"></i>Trang Web</a>
+        </div>
+    </div>
+
+    <div id="iosModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle">
+        <div class="modal-card">
+            <h3 id="iosModalTitle"><i class="bi bi-apple" aria-hidden="true"></i> Cài làm App trên iPhone</h3>
+            <ol>
+                <li>Mở trang này bằng trình duyệt <strong>Safari</strong> trên iPhone.</li>
+                <li>Bấm biểu tượng <strong>Chia sẻ</strong> (<i class="bi bi-box-arrow-up" aria-hidden="true"></i>) ở thanh dưới cùng Safari.</li>
+                <li>Kéo xuống chọn <strong>"Thêm vào Màn hình chính" (Add to Home Screen)</strong> &rarr; bấm <strong>Thêm</strong>.</li>
+            </ol>
+            <button type="button" class="modal-close" id="btnCloseModal">Đã hiểu</button>
+        </div>
+    </div>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const banner = document.getElementById("banner");
+        const resTitle = document.getElementById("resTitle");
+        const resSub = document.getElementById("resSub");
+        const statusTxt = document.getElementById("statusTxt");
+        const guideBox = document.getElementById("guideBox");
+        const photoPreview = document.getElementById("photoPreview");
+        const startOverlay = document.getElementById("startOverlay");
+        const photoInput = document.getElementById("photoInput");
+        const token = document.querySelector('#tokenForm input[name="__RequestVerificationToken"]').value;
+
+        let stream = null, loopTimer = null, busy = false, scanCounter = 0, photoPreviewUrl = null;
+        let autoScan = true, voiceOn = true;
+        let lastClass = null, stableHits = 0, lastSpokenAt = 0, lastSentence = "";
+
+        // Dùng Web Audio API thay vì thẻ <audio> để KHÔNG BAO GIỜ làm đơ/tạm dừng Camera <video> trên iPhone Safari!
+        let audioCtx = null;
+        let currentSource = null;
+
+        function unlockIosAudio() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!audioCtx && AC) audioCtx = new AC();
+                if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+                // Phát 1 mẫu im lặng để iOS mở khóa AudioContext vĩnh viễn cho phiên này
+                if (audioCtx) {
+                    const buf = audioCtx.createBuffer(1, 1, 22050);
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buf;
+                    src.connect(audioCtx.destination);
+                    src.start(0);
+                }
+            } catch (_) {}
+        }
+
+        async function playAudioBuffer(arrayBuffer) {
+            if (!audioCtx) return false;
+            try {
+                if (audioCtx.state === "suspended") await audioCtx.resume();
+                const decoded = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+                if (currentSource) { try { currentSource.stop(); } catch (_) {} }
+                const src = audioCtx.createBufferSource();
+                src.buffer = decoded;
+                src.connect(audioCtx.destination);
+                src.start(0);
+                currentSource = src;
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function speakVietnamese(base64DataUrl, text) {
+            if (!voiceOn || !text) return;
+            try {
+                let ab = null;
+                if (base64DataUrl && base64DataUrl.includes(",")) {
+                    const bin = atob(base64DataUrl.split(",")[1]);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    ab = bytes.buffer;
+                } else {
+                    const r = await fetch("/Home/Speak?text=" + encodeURIComponent(text));
+                    if (r.ok) ab = await r.arrayBuffer();
+                }
+                if (ab && await playAudioBuffer(ab)) return;
+            } catch (_) {}
+            // Dự phòng SpeechSynthesis
+            if ("speechSynthesis" in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = "vi-VN";
+                    window.speechSynthesis.speak(u);
+                } catch (_) {}
+            }
+        }
+
+        // Bảo vệ chống iPhone tạm dừng <video> khi chuyển tab hoặc khóa màn hình
+        function ensureVideoPlaying() {
+            if (stream && video.paused) {
+                video.play().catch(() => {});
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && stream) {
+                const track = stream.getVideoTracks()[0];
+                if (!track || track.readyState === "ended") {
+                    startCamera();
+                } else {
+                    ensureVideoPlaying();
+                }
+            }
+        });
+
+        function renderResult(data, isManual) {
+            if (!isManual) {
+                if (data.status === "ok" && data.predictedClass === lastClass) {
+                    stableHits++;
+                } else {
+                    lastClass = data.status === "ok" ? data.predictedClass : null;
+                    stableHits = data.status === "ok" ? 1 : 0;
+                }
+                // Trong chế độ tự quét: cần 2 khung liên tiếp trùng khớp mới hiển thị mệnh giá (tránh nhấp nháy lúc lia máy)
+                if (data.status === "ok" && stableHits < 2) {
+                    return;
+                }
+            }
+
+            lastSentence = data.sentence || "";
+            const mapCls = { ok: "ok", khong_chac: "unsure", khong_tien: "notmoney" };
+            banner.className = "result-banner " + (mapCls[data.status] || "");
+            resTitle.textContent = data.status === "ok"
+                ? (data.value > 0 ? data.value.toLocaleString("vi-VN") + " ₫" : data.label)
+                : (data.status === "khong_chac" ? "Chưa chắc chắn" : "Không thấy tiền");
+            resSub.textContent = data.status === "ok"
+                ? `${data.confidence.toFixed(1)}% • ${data.inferenceMs.toFixed(0)} ms • Chạm vào đây để đọc lại`
+                : `Đưa tờ tiền vào khung nét đứt • ${data.inferenceMs.toFixed(0)} ms`;
+
+            if (isManual) {
+                speakVietnamese(data.audio, data.sentence);
+            } else {
+                const now = Date.now();
+                if (data.status === "ok" && stableHits === 2 && now - lastSpokenAt > 3500) {
+                    lastSpokenAt = now;
+                    speakVietnamese(null, data.sentence);
+                }
+            }
+        }
+
+        async function sendBlob(blob, isManual, isRoi = true) {
+            if (busy) return;
+            busy = true;
+            guideBox.classList.add("scanning");
+            if (isManual) statusTxt.textContent = "Đang phân tích bằng AI...";
+
+            const ctrl = new AbortController();
+            const timeoutId = setTimeout(() => ctrl.abort(), 7000);
+            try {
+                const fd = new FormData();
+                fd.append("frame", blob, isRoi ? "roi_iphone.jpg" : "upload_iphone.jpg");
+                fd.append("gradcam", "false");
+                fd.append("audio", isManual ? "true" : "false");
+                fd.append("roi", isRoi ? "true" : "false");
+                const resp = await fetch("/Recognize/Frame", {
+                    method: "POST",
+                    headers: { "RequestVerificationToken": token },
+                    body: fd,
+                    signal: ctrl.signal
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || "Lỗi máy chủ AI");
+                scanCounter++;
+                renderResult(data, isManual);
+                statusTxt.textContent = stream
+                    ? (autoScan ? `Đang quét (#${scanCounter}) • Chạm để quét ngay` : "Chạm màn hình để quét tờ tiền")
+                    : "Đã nhận diện ảnh • Bấm 'Chọn ảnh' để thử ảnh khác";
+            } catch (err) {
+                statusTxt.textContent = err.name === "AbortError"
+                    ? "Mạng chậm, đang thử lại..."
+                    : (err.message || "Lỗi kết nối");
+            } finally {
+                clearTimeout(timeoutId);
+                guideBox.classList.remove("scanning");
+                busy = false;
+                ensureVideoPlaying();
+            }
+        }
+
+        // Ánh xạ chính xác tọa độ khung nét đứt (kể cả khi iOS Safari dùng object-fit: cover dọc/ngang) + lề đệm 6% giữ trọn 4 góc số mệnh giá
+        function captureGuideBlob() {
+            return new Promise(resolve => {
+                const vw = video.videoWidth || 640;
+                const vh = video.videoHeight || 480;
+                const stageRect = document.getElementById("camStage").getBoundingClientRect();
+                const boxRect = guideBox.getBoundingClientRect();
+                let sx, sy, cropW, cropH;
+
+                if (stageRect.width > 0 && stageRect.height > 0 && boxRect.width > 0 && boxRect.height > 0) {
+                    const sw = stageRect.width, sh = stageRect.height;
+                    const scale = Math.max(sw / vw, sh / vh);
+                    const offsetX = (sw - vw * scale) / 2;
+                    const offsetY = (sh - vh * scale) / 2;
+                    const padX = boxRect.width * 0.06;
+                    const padY = boxRect.height * 0.06;
+                    const bx = Math.max(0, (boxRect.left - stageRect.left) - padX);
+                    const by = Math.max(0, (boxRect.top - stageRect.top) - padY);
+                    const bw = Math.min(sw - bx, boxRect.width + padX * 2);
+                    const bh = Math.min(sh - by, boxRect.height + padY * 2);
+                    sx = Math.max(0, Math.round((bx - offsetX) / scale));
+                    sy = Math.max(0, Math.round((by - offsetY) / scale));
+                    cropW = Math.min(vw - sx, Math.round(bw / scale));
+                    cropH = Math.min(vh - sy, Math.round(bh / scale));
+                } else {
+                    cropW = Math.round(vw * 0.86);
+                    cropH = Math.min(vh, Math.round(cropW / 1.58));
+                    sx = Math.max(0, Math.round((vw - cropW) / 2));
+                    sy = Math.max(0, Math.round((vh - cropH) / 2));
+                }
+
+                ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(b => resolve(b), "image/jpeg", 0.90);
+            });
+        }
+
+        async function scanFrame(isManual) {
+            if (!stream || busy) return;
+            ensureVideoPlaying();
+            if (video.readyState < 2) return;
+            const blob = await captureGuideBlob();
+            if (blob) await sendBlob(blob, isManual, true);
+        }
+
+        async function startCamera() {
+            unlockIosAudio();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                const isCustomHttp = location.protocol === "http:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1";
+                if (isCustomHttp) {
+                    if (confirm("Trình duyệt chỉ cho bật Camera trên HTTPS hoặc localhost.\n\nBạn có muốn chuyển sang http://localhost:5050/Recognize/Mobile để bật Camera trên máy tính không?\n(Hoặc bấm Hủy để dùng nút 'Chọn ảnh')")) {
+                        location.href = "http://localhost:5050/Recognize/Mobile";
+                    }
+                } else {
+                    alert("Trình duyệt yêu cầu đường dẫn HTTPS để bật Camera. Bạn vẫn có thể bấm 'Chọn ảnh'!");
+                }
+                return;
+            }
+            try {
+                if (stream) { stream.getTracks().forEach(t => t.stop()); }
+                photoPreview.classList.remove("show");
+                guideBox.classList.remove("hidden");
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                video.srcObject = stream;
+                video.muted = true;
+                await video.play();
+                startOverlay.style.display = "none";
+                statusTxt.textContent = "Đưa tờ tiền vào khung xanh • Chạm để quét";
+                speakVietnamese(null, "Đã bật camera. Đưa tờ tiền vào khung xanh.");
+                if (loopTimer) clearInterval(loopTimer);
+                loopTimer = setInterval(() => { if (autoScan) scanFrame(false); }, 1100);
+            } catch (err) {
+                alert("Không mở được Camera (" + err.message + "). Hãy dùng nút 'Chọn ảnh' để chụp hoặc chọn trực tiếp.");
+            }
+        }
+
+        document.getElementById("btnStart").addEventListener("click", e => { e.stopPropagation(); startCamera(); });
+        document.getElementById("btnPickInitial").addEventListener("click", e => { e.stopPropagation(); unlockIosAudio(); photoInput.click(); });
+        document.getElementById("camStage").addEventListener("click", () => { if (stream) { unlockIosAudio(); scanFrame(true); } });
+        document.getElementById("btnScanNow").addEventListener("click", () => { unlockIosAudio(); if (stream) scanFrame(true); else startCamera(); });
+        document.getElementById("btnPhoto").addEventListener("click", () => { unlockIosAudio(); photoInput.click(); });
+        banner.addEventListener("click", () => {
+            unlockIosAudio();
+            if (lastSentence) speakVietnamese(null, lastSentence);
+        });
+
+        document.getElementById("btnAuto").addEventListener("click", e => {
+            autoScan = !autoScan;
+            e.currentTarget.classList.toggle("active", autoScan);
+            e.currentTarget.setAttribute("aria-pressed", String(autoScan));
+            statusTxt.textContent = autoScan ? "Tự quét: BẬT • Chạm để quét ngay" : "Tự quét: TẮT • Chạm màn hình để quét";
+        });
+        document.getElementById("btnVoice").addEventListener("click", e => {
+            voiceOn = !voiceOn;
+            e.currentTarget.classList.toggle("active", voiceOn);
+            e.currentTarget.setAttribute("aria-pressed", String(voiceOn));
+        });
+
+        photoInput.addEventListener("change", () => {
+            const f = photoInput.files[0];
+            if (!f) return;
+            startOverlay.style.display = "none";
+            if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+            photoPreviewUrl = URL.createObjectURL(f);
+            photoPreview.src = photoPreviewUrl;
+            photoPreview.classList.add("show");
+            guideBox.classList.add("hidden");
+            sendBlob(f, true, false);
+            photoInput.value = "";
+        });
+
+        const iosModal = document.getElementById("iosModal");
+        document.getElementById("btnGuide").addEventListener("click", () => iosModal.classList.add("open"));
+        document.getElementById("btnCloseModal").addEventListener("click", () => iosModal.classList.remove("open"));
+        iosModal.addEventListener("click", e => { if (e.target === iosModal) iosModal.classList.remove("open"); });
+    </script>
+</body>
+</html>

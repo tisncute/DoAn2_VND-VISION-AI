@@ -1,0 +1,36 @@
+# Build & runtime artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+WebApp/App_Data/
+WebApp/wwwroot/uploads/
+WebApp/certs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Large model weights (uncomment if pushing via Git LFS or deploying separately)
+# models/*.keras
+# models/*.h5
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+*.log
+tools/
+NhanDienTienAI.apk
+WebApp/wwwroot/downloads/*.apk
+MobileApp/.gradle/
+MobileApp/.kotlin/
+MobileApp/build/
+MobileApp/app/build/
+MobileApp/local.properties
+

@@ -1,0 +1,171 @@
+@model CurrencyRecognitionWeb.Models.RecognizeViewModel
+@using CurrencyRecognitionWeb.Services
+@{
+    ViewData["Title"] = "Nhận diện từ ảnh";
+}
+
+<header class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <div class="section-label mb-1">Nhận diện ảnh</div>
+        <h1>Nhận diện mệnh giá từ ảnh</h1>
+        <p>Tải ảnh tờ tiền (JPG, PNG, BMP, WEBP — tối đa 10MB). Hệ thống phân tích, lọc vật thể lạ, hiển thị Grad-CAM và đọc kết quả.</p>
+    </div>
+    <a class="btn-ui btn-outline-ui" asp-action="Webcam"><i class="bi bi-camera-video" aria-hidden="true"></i>Chuyển sang Webcam</a>
+</header>
+
+@if (!Model.Health.Online || !Model.Health.ModelLoaded)
+{
+    <div class="alert-ui warn mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span><strong>Trạng thái AI:</strong> @(Model.Health.Message ?? "Dịch vụ AI đang khởi động, vui lòng đợi vài giây.")</span>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="alert-ui error mb-4" role="alert">
+        <i class="bi bi-x-circle" aria-hidden="true"></i><span>@Model.Error</span>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card-ui p-4 h-100" aria-labelledby="uploadTitle">
+            <h2 id="uploadTitle" class="h5 fw-bold mb-3"><span class="step-num me-2" aria-hidden="true">1</span>Chọn ảnh tờ tiền</h2>
+            <form asp-action="Index" method="post" enctype="multipart/form-data" id="uploadForm">
+                @Html.AntiForgeryToken()
+                <label for="imageFile" class="dropzone d-block mb-3" id="dropZone">
+                    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                    <span class="d-block fw-semibold mt-2" style="color:var(--color-heading)">Nhấn để chọn ảnh hoặc kéo thả vào đây</span>
+                    <span class="d-block text-muted-soft small mt-1">JPG, PNG, BMP, WEBP · tối đa 10MB</span>
+                </label>
+                <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.bmp,.webp" class="visually-hidden" required />
+
+                <div id="previewWrap" class="mb-3 d-none">
+                    <img id="previewImg" class="preview" alt="Ảnh xem trước tờ tiền đã chọn" />
+                    <div id="fileName" class="small text-muted-soft font-mono mt-2"></div>
+                </div>
+
+                <button type="submit" id="btnSubmit" class="btn-ui btn-primary-ui w-100">
+                    <i class="bi bi-cpu" aria-hidden="true"></i>Phân tích & nhận diện
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="card-ui p-4 h-100" aria-labelledby="resultTitle" aria-live="polite">
+            <h2 id="resultTitle" class="h5 fw-bold mb-3"><span class="step-num me-2" aria-hidden="true">2</span>Kết quả phân tích</h2>
+            @if (Model.Result == null)
+            {
+                <div class="text-center text-muted-soft py-5">
+                    <i class="bi bi-upc-scan" style="font-size:3rem;color:var(--color-border-strong)" aria-hidden="true"></i>
+                    <p class="mt-3 mb-0">Chưa có kết quả. Chọn ảnh ở bên trái rồi bấm <strong style="color:var(--color-heading)">Phân tích & nhận diện</strong>.</p>
+                </div>
+            }
+            else
+            {
+                var r = Model.Result;
+                var cls = r.Status == "ok" ? "ok" : (r.Status == "khong_chac" ? "unsure" : "notmoney");
+                <div class="result-banner @cls d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <div class="status-txt">@RecognitionService.StatusText(r.Status)</div>
+                        <div class="value">@r.Label</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="conf">@r.Confidence.ToString("0.0")%</div>
+                        <div class="small text-muted-soft font-mono">@r.InferenceMs.ToString("0") ms</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 mb-4" style="background:var(--color-surface-tint);border-radius:var(--radius-md)">
+                    <div class="d-flex gap-2 align-items-start">
+                        <i class="bi bi-volume-up-fill" style="color:var(--color-primary)" aria-hidden="true"></i>
+                        <span class="fw-semibold">@r.Sentence</span>
+                    </div>
+                    <button type="button" class="btn-ui btn-outline-ui btn-sm-ui" id="btnReplay">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i>Đọc lại
+                    </button>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="small fw-semibold text-muted-soft mb-2">Ảnh gốc</div>
+                        @if (!string.IsNullOrEmpty(Model.OriginalImageDataUrl))
+                        {
+                            <img src="@Model.OriginalImageDataUrl" class="preview" alt="Ảnh tờ tiền đã tải lên" />
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small fw-semibold text-muted-soft mb-2">Bản đồ nhiệt Grad-CAM</div>
+                        @if (!string.IsNullOrEmpty(r.GradcamJpgBase64))
+                        {
+                            <img src="data:image/jpeg;base64,@r.GradcamJpgBase64" class="preview" alt="Bản đồ nhiệt cho thấy vùng ảnh mô hình chú ý khi nhận diện" />
+                        }
+                    </div>
+                </div>
+
+                <h3 class="section-label mb-3">Xác suất Top 5</h3>
+                @foreach (var p in r.Probabilities.Take(5))
+                {
+                    var isTop = p.Class == r.PredictedClass;
+                    <div class="prob-row @(isTop ? "top" : "")">
+                        <div class="meta"><span>@p.Label</span><span class="p">@p.Prob.ToString("0.0")%</span></div>
+                        <div class="prob-track" role="presentation">
+                            <div class="prob-fill" style="width:@p.Prob.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("imageFile");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImg = document.getElementById("previewImg");
+    const fileNameEl = document.getElementById("fileName");
+
+    function showPreview(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            previewImg.src = e.target.result;
+            previewWrap.classList.remove("d-none");
+            fileNameEl.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    fileInput.addEventListener("change", () => showPreview(fileInput.files[0]));
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", e => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            showPreview(fileInput.files[0]);
+        }
+    });
+
+    document.getElementById("uploadForm").addEventListener("submit", () => {
+        const btn = document.getElementById("btnSubmit");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Đang phân tích...';
+    });
+
+    @if (Model.Result != null)
+    {
+        <text>
+        const audioB64 = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Result.AudioMp3Base64 ?? ""));
+        const sentenceText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Result.Sentence ?? ""));
+        document.getElementById("btnReplay")?.addEventListener("click", () => VndAudio.playBase64OrSpeak(audioB64, sentenceText));
+        setTimeout(() => VndAudio.playBase64OrSpeak(audioB64, sentenceText), 250);
+        </text>
+    }
+</script>
+}

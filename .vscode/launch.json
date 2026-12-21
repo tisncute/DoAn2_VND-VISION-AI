@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ASP.NET Core MVC (WebApp)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-webapp",
+      "program": "${workspaceFolder}/WebApp/bin/Debug/net8.0/CurrencyRecognitionWeb.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/WebApp",
+      "stopAtEntry": false,
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?)://",
+        "uriFormat": "%s://vnd-vision.ai"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5050"
+      }
+    },
+    {
+      "name": "FastAPI AI Service (Python)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["main:app", "--host", "127.0.0.1", "--port", "8001"],
+      "cwd": "${workspaceFolder}/AIService",
+      "python": "${workspaceFolder}/AIService/.venv/Scripts/python.exe",
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Chạy toàn bộ hệ thống (AI + Web)",
+      "configurations": [
+        "FastAPI AI Service (Python)",
+        "ASP.NET Core MVC (WebApp)"
+      ],
+      "stopAll": true
+    }
+  ]
+}
+
