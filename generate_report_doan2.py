@@ -16,7 +16,8 @@ from docx.oxml.ns import nsdecls, qn
 
 ROOT = r"D:\DoAn2_NhanDienTien"
 IMG_DIR = os.path.join(ROOT, "WebApp", "wwwroot", "images", "model")
-OUT_DOCX = os.path.join(ROOT, "LeDuongHuynhTin_222908_DH23TIN09_DoAn2_NhanDienTienAI.docx")
+REPORT_DIR = os.path.join(ROOT, "FileBaiBaoCao") if os.path.isdir(os.path.join(ROOT, "FileBaiBaoCao")) else ROOT
+OUT_DOCX = os.path.join(REPORT_DIR, "LeDuongHuynhTin_222908_DH23TIN09_DoAn2_NhanDienTienAI.docx")
 
 
 # ================= XML & FORMAT HELPERS =================

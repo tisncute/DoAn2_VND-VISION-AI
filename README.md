@@ -2,7 +2,7 @@
 
 > **Đồ án Cơ sở 02** — Tên hệ thống: **VNĐ Vision AI** • Sinh viên thực hiện: **Lê Dương Huỳnh Tín** — MSSV: `222908` — Lớp: `DH23TIN09`  
 > **Trường:** Đại học Nam Cần Thơ — Khoa Công nghệ Thông tin  
-> **Tên miền cục bộ:** `https://vnd-vision.ai` • **Giao diện:** Minimalism & Swiss Style — High-Contrast Accessible (`ui-ux-pro-max`)  
+> **Tên miền cục bộ:** `https://vnd-vision.ai` • **Web Demo trực tuyến:** [https://vnd-vision-ai.onrender.com](https://vnd-vision-ai.onrender.com) • **Giao diện:** Minimalism & Swiss Style — High-Contrast Accessible (`ui-ux-pro-max`)  
 > **Công nghệ:** ASP.NET Core 8 MVC (C#) • FastAPI + TensorFlow MobileNetV2 + Multi-View TTA + Dual-Layer OOD Detection (Python 3.12) • iOS Safari PWA (Web Audio API + Cloudflare HTTPS) • Android Native Offline (Kotlin, Jetpack Compose, CameraX, TensorFlow Lite)
 
 ---
@@ -46,10 +46,11 @@ Chạy lệnh sau trong Terminal (sẽ hiện hộp thoại UAC chọn **Yes**):
 Script tự động ánh xạ `vnd-vision.ai` vào file `hosts`, tạo & tin cậy chứng chỉ SSL nội bộ (`WebApp/certs/vnd-vision-ai.pfx`) và chuyển tiếp cổng `80 -> 5050`, `443 -> 5051` để bạn mở trực tiếp **`https://vnd-vision.ai`** (có HTTPS bảo mật, **bật được Webcam trực tiếp** và mất chữ "Không bảo mật").
 
 ### B. Khởi chạy trên Visual Studio Code
-1. Kiểm tra thư mục `models/` đã có đủ 3 tệp:
-   - `best_mobilenetv2_currency.keras` (`26,95 MB`)
-   - `money_prototypes.npz` (vector đặc trưng 2 tầng lọc OOD)
-   - `currency_mobilenetv2.tflite` (`2,83 MB` cho Android)
+1. Kiểm tra thư mục `models/` đã có đủ các tệp:
+   - `server_mobilenetv2_full.tflite` (`9,71 MB` — Float32 4-đầu-ra LiteRT siêu nhẹ cho Server & Cloud Render)
+   - `best_mobilenetv2_currency.keras` (`26,95 MB` — mô hình Keras gốc)
+   - `money_prototypes.npz` (tâm cụm đa tỷ lệ 2 tầng lọc OOD + trọng số Grad-CAM giải tích)
+   - `currency_mobilenetv2.tflite` (`2,83 MB` cho Android Offline)
 2. Mở **Visual Studio Code** → **File → Open Folder...** → chọn `D:\DoAn2_NhanDienTien`.
 3. Nhấn **F5** (WebApp tích hợp `AiServiceLauncher` tự động bật AIService ngầm ở cổng `8001` và tự mở **`https://vnd-vision.ai`**).
 4. Đợi 5–8 giây đèn góc trên chuyển xanh **`AI Sẵn sàng`**.
