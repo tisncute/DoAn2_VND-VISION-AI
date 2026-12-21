@@ -172,7 +172,7 @@
 
     <script>
         if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("/sw.js").catch(() => {});
+            navigator.serviceWorker.register("/sw.js?v=2").then(r => r.update()).catch(() => {});
         }
 
         const video = document.getElementById("video");
@@ -327,21 +327,31 @@
                 fd.append("roi", isRoi ? "true" : "false");
                 const resp = await fetch("/Recognize/Frame", {
                     method: "POST",
-                    headers: { "RequestVerificationToken": token },
                     body: fd,
                     signal: ctrl.signal
                 });
-                const data = await resp.json();
-                if (!resp.ok) throw new Error(data.error || "Lỗi máy chủ AI");
+                const raw = await resp.text();
+                let data = null;
+                try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
+                if (!resp.ok || !data) {
+                    if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+                        throw new Error("Máy chủ AI đang khởi động, vui lòng đợi vài giây...");
+                    }
+                    throw new Error((data && data.error) || `Máy chủ đang bận (HTTP ${resp.status}), đang thử lại...`);
+                }
                 scanCounter++;
                 renderResult(data, isManual);
                 statusTxt.textContent = stream
                     ? (autoScan ? `Đang quét (#${scanCounter}) • Chạm để quét ngay` : "Chạm màn hình để quét tờ tiền")
                     : "Đã nhận diện ảnh • Bấm 'Chọn ảnh' để thử ảnh khác";
             } catch (err) {
-                statusTxt.textContent = err.name === "AbortError"
-                    ? "Mạng chậm, đang thử lại..."
-                    : (err.message || "Lỗi kết nối");
+                if (err.name === "AbortError") {
+                    statusTxt.textContent = "Mạng chậm, đang tự thử lại...";
+                } else if (err.message && /[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(err.message)) {
+                    statusTxt.textContent = err.message;
+                } else {
+                    statusTxt.textContent = "Đang kết nối lại máy chủ AI...";
+                }
             } finally {
                 clearTimeout(timeoutId);
                 guideBox.classList.remove("scanning");

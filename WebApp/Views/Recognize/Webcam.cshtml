@@ -148,9 +148,13 @@
             fd.append("audio", forceSpeak ? "true" : "false");
             fd.append("roi", "true");
 
-            const resp = await fetch("/Recognize/Frame", { method: "POST", headers: { "RequestVerificationToken": token }, body: fd });
-            const data = await resp.json();
-            if (!resp.ok) throw new Error(data.error || "Lỗi nhận diện");
+            const resp = await fetch("/Recognize/Frame", { method: "POST", body: fd });
+            const raw = await resp.text();
+            let data = null;
+            try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
+            if (!resp.ok || !data) {
+                throw new Error((data && data.error) || (resp.status >= 502 ? "Máy chủ AI đang khởi động, đợi vài giây..." : `Lỗi HTTP ${resp.status}`));
+            }
 
             if (!forceSpeak) {
                 if (data.status === "ok" && data.predictedClass === lastClass) stableHits++;

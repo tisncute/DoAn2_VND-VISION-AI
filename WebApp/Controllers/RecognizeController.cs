@@ -21,7 +21,7 @@ namespace CurrencyRecognitionWeb.Controllers
             => View(new RecognizeViewModel { Health = await _ai.GetHealthAsync() });
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
+        [IgnoreAntiforgeryToken]
         [RequestSizeLimit(12 * 1024 * 1024)]
         public async Task<IActionResult> Index(IFormFile? imageFile)
         {
@@ -67,7 +67,7 @@ namespace CurrencyRecognitionWeb.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
+        [IgnoreAntiforgeryToken]
         [RequestSizeLimit(5 * 1024 * 1024)]
         public async Task<IActionResult> Frame(IFormFile? frame, bool gradcam = false, bool audio = false, bool roi = true)
         {
