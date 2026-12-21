@@ -1,0 +1,8 @@
+ai-edge-litert>=1.2.0
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+pillow
+gtts
+numpy<2.2

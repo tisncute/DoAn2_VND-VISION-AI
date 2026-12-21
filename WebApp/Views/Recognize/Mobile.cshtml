@@ -283,6 +283,9 @@
                 }
                 // Trong chế độ tự quét: cần 2 khung liên tiếp trùng khớp mới hiển thị mệnh giá (tránh nhấp nháy lúc lia máy)
                 if (data.status === "ok" && stableHits < 2) {
+                    if (resSub.textContent.includes("Đang kết nối")) {
+                        resSub.textContent = "AI đã sẵn sàng • Đang xác nhận tờ tiền...";
+                    }
                     return;
                 }
             }
@@ -315,7 +318,7 @@
             if (isManual) statusTxt.textContent = "Đang phân tích bằng AI...";
 
             const ctrl = new AbortController();
-            const timeoutId = setTimeout(() => ctrl.abort(), 7000);
+            const timeoutId = setTimeout(() => ctrl.abort(), 18000);
             try {
                 const fd = new FormData();
                 fd.append("frame", blob, isRoi ? "roi_iphone.jpg" : "upload_iphone.jpg");

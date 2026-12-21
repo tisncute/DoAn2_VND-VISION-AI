@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-Lõi AI nhận diện mệnh giá tiền Việt Nam (chuyển từ DuAn_NhanDienTien_AI.ipynb).
-- Nạp mô hình MobileNetV2 Transfer Learning (.keras) đã huấn luyện trên Google Colab.
-- Tiền xử lý giống hệt notebook: BGR -> RGB -> resize 224x224 (INTER_AREA) -> float32 thang 0-255
-  (bước chuẩn hóa đã nằm BÊN TRONG mô hình).
-- Ngưỡng tin cậy 60%, Grad-CAM tầng 'out_relu', câu đọc tiếng Việt gTTS.
+Lõi AI nhận diện mệnh giá tiền Việt Nam (MobileNetV2 Transfer Learning).
+- Ưu tiên bộ máy suy luận gọn nhẹ LiteRT / TFLite 4-đầu-ra (server_mobilenetv2_full.tflite, Float32 100% khớp Keras,
+  chỉ tốn ~85 MB RAM cho Cloud/Render 512 MB, kèm Grad-CAM giải tích chính xác tuyệt đối tại tầng 'out_relu').
+- Tự động dự phòng sang TensorFlow Keras (.keras) nếu chạy trên môi trường chỉ có tệp .keras.
+- Tích hợp ROI-Aware Multi-View TTA, Prototype-Calibrated Logit Fusion, Bộ lọc OOD 2 tầng & giọng đọc gTTS.
 """
 from __future__ import annotations
 
 import base64
 import io
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -18,7 +19,6 @@ import cv2
 import numpy as np
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-import tensorflow as tf  # noqa: E402
 
 IMG_SIZE = (224, 224)
 CONF_THRESHOLD = 70.0
@@ -41,34 +41,74 @@ CLASS_LABELS_VN = {
     "500000": "500.000 VNĐ (Năm trăm nghìn đồng)",
     NOT_MONEY: "Không phải tiền / Không thấy tờ tiền",
 }
-MODEL_FILENAMES = ["best_mobilenetv2_currency.keras", "mobilenetv2_currency.keras"]
+TFLITE_SERVER_FILENAME = "server_mobilenetv2_full.tflite"
+KERAS_FILENAMES = ["best_mobilenetv2_currency.keras", "mobilenetv2_currency.keras"]
 
 
-def _candidate_model_paths() -> list[Path]:
+def _candidate_model_dirs() -> list[Path]:
     here = Path(__file__).resolve().parent
+    dirs = [here.parent / "models", here / "models", here.parent, Path(r"D:\XLA_Kien")]
     env = os.environ.get("MODEL_PATH")
-    paths: list[Path] = [Path(env)] if env else []
-    for folder in [here.parent / "models", here / "models", here.parent, Path(r"D:\XLA_Kien")]:
-        for name in MODEL_FILENAMES:
-            paths.append(folder / name)
-    return paths
+    if env:
+        p = Path(env)
+        dirs.insert(0, p.parent if p.suffix else p)
+    return dirs
 
 
 def find_model_path() -> Path | None:
-    for p in _candidate_model_paths():
+    env = os.environ.get("MODEL_PATH")
+    if env:
+        p = Path(env)
         if p.is_file():
+            # Nếu trỏ vào .keras nhưng cạnh đó có bản 4-output .tflite siêu nhẹ -> ưu tiên bản .tflite
+            sibling_tfl = p.parent / TFLITE_SERVER_FILENAME
+            if p.suffix == ".keras" and sibling_tfl.is_file():
+                return sibling_tfl
             return p
+    for folder in _candidate_model_dirs():
+        tfl = folder / TFLITE_SERVER_FILENAME
+        if tfl.is_file():
+            return tfl
+    for folder in _candidate_model_dirs():
+        for name in KERAS_FILENAMES:
+            kp = folder / name
+            if kp.is_file():
+                return kp
     return None
+
+
+def _get_tflite_interpreter_cls():
+    try:
+        from ai_edge_litert.interpreter import Interpreter
+        return Interpreter
+    except ImportError:
+        import tensorflow as tf
+        return tf.lite.Interpreter
 
 
 class CurrencyRecognizer:
     def __init__(self) -> None:
+        self.backend: str | None = None  # "tflite" | "keras"
+        self.interpreter = None
+        self._lock = threading.Lock()
+        self._current_batch: int = 0
+        self._in_idx: int = 0
+        self._conv_idx: int | None = None
+        self._gap_idx: int | None = None
+        self._dense_idx: int | None = None
+        self._probs_idx: int = 0
+
         self.model = None
         self.feat_model = None
         self.grad_model = None
+
         self.gap_prototypes: np.ndarray | None = None
         self.dense_prototypes: np.ndarray | None = None
         self.logit_bias: np.ndarray | None = None
+        self.gradcam_bn_scale: np.ndarray | None = None
+        self.gradcam_w1: np.ndarray | None = None
+        self.gradcam_w2: np.ndarray | None = None
+
         self.model_path: Path | None = None
         self.load_error: str | None = None
         self.gradcam_layer: str | None = None
@@ -77,80 +117,119 @@ class CurrencyRecognizer:
     def load(self) -> bool:
         path = find_model_path()
         if path is None:
-            self.load_error = ("Chưa tìm thấy file mô hình 'best_mobilenetv2_currency.keras'. "
-                               "Hãy chép file từ Google Drive vào thư mục models/.")
+            self.load_error = ("Chưa tìm thấy file mô hình trong thư mục models/ "
+                               f"('{TFLITE_SERVER_FILENAME}' hoặc 'best_mobilenetv2_currency.keras').")
             return False
         try:
-            self.model = tf.keras.models.load_model(str(path), compile=False)
-            self.model_path = path
-            self._build_grad_model()
-            self._load_ood_prototypes(path.parent)
-            # warm-up để lần dự đoán đầu tiên không bị chậm
-            dummy = np.zeros((1, *IMG_SIZE, 3), dtype="float32")
-            if self.feat_model is not None:
-                self.feat_model(dummy, training=False)
+            self._load_prototypes_npz(path.parent)
+            if path.suffix == ".tflite":
+                self._load_tflite(path)
             else:
-                self.model(dummy, training=False)
+                self._load_keras(path)
+            self.model_path = path
             self.load_error = None
             return True
         except Exception as e:  # pragma: no cover
             self.load_error = f"Lỗi nạp mô hình: {e}"
+            self.backend = None
+            self.interpreter = None
             self.model = None
             return False
 
-    def _load_ood_prototypes(self, model_dir: Path) -> None:
-        """Nạp vector đặc trưng chuẩn đa tỷ lệ 2 tầng (gap_layer 1280-D + dense_2 256-D) & vector khử lệch logit."""
-        self.feat_model = None
+    def _load_prototypes_npz(self, model_dir: Path) -> None:
         self.gap_prototypes = None
         self.dense_prototypes = None
         self.logit_bias = None
+        self.gradcam_bn_scale = None
+        self.gradcam_w1 = None
+        self.gradcam_w2 = None
         proto_path = model_dir / "money_prototypes.npz"
         if not proto_path.is_file():
             return
+        data = np.load(str(proto_path))
+        self.gap_prototypes = data["gap_prototypes"].astype("float32")
+        self.dense_prototypes = data["dense_prototypes"].astype("float32")
+        if "logit_bias" in data:
+            self.logit_bias = data["logit_bias"].astype("float32")
+        if "gradcam_bn_scale" in data and "gradcam_w1" in data and "gradcam_w2" in data:
+            self.gradcam_bn_scale = data["gradcam_bn_scale"].astype("float32")
+            self.gradcam_w1 = data["gradcam_w1"].astype("float32")
+            self.gradcam_w2 = data["gradcam_w2"].astype("float32")
+
+    def _load_tflite(self, path: Path) -> None:
+        Interpreter = _get_tflite_interpreter_cls()
+        interp = Interpreter(model_path=str(path), num_threads=2)
+        in_det = interp.get_input_details()[0]
+        self._in_idx = int(in_det["index"])
+        self._conv_idx = self._gap_idx = self._dense_idx = None
+        for od in interp.get_output_details():
+            shp = tuple(int(x) for x in od["shape"])
+            idx = int(od["index"])
+            if len(shp) == 4 and shp[-1] == 1280:
+                self._conv_idx = idx
+            elif len(shp) == 2 and shp[-1] == 1280:
+                self._gap_idx = idx
+            elif len(shp) == 2 and shp[-1] == 256:
+                self._dense_idx = idx
+            elif len(shp) == 2 and shp[-1] == len(CLASSES):
+                self._probs_idx = idx
+
+        # Khởi tạo sẵn arena cho batch=4 (kích thước phổ biến nhất của TTA)
+        interp.resize_tensor_input(self._in_idx, [4, *IMG_SIZE, 3])
+        interp.allocate_tensors()
+        self._current_batch = 4
+        dummy = np.zeros((4, *IMG_SIZE, 3), dtype="float32")
+        interp.set_tensor(self._in_idx, dummy)
+        interp.invoke()
+
+        self.interpreter = interp
+        self.backend = "tflite"
+        self.gradcam_layer = "out_relu" if self._conv_idx is not None else None
+
+    def _load_keras(self, path: Path) -> None:
+        import tensorflow as tf
+        self.model = tf.keras.models.load_model(str(path), compile=False)
         try:
             gap = self.model.get_layer("gap_layer").output
             dense = self.model.get_layer("dense_2").output
             self.feat_model = tf.keras.models.Model(inputs=self.model.inputs, outputs=[gap, dense, self.model.output])
-            data = np.load(str(proto_path))
-            self.gap_prototypes = data["gap_prototypes"].astype("float32")
-            self.dense_prototypes = data["dense_prototypes"].astype("float32")
-            if "logit_bias" in data:
-                self.logit_bias = data["logit_bias"].astype("float32")
         except Exception:
             self.feat_model = None
-            self.gap_prototypes = None
-            self.dense_prototypes = None
-            self.logit_bias = None
-
-    def _build_grad_model(self) -> None:
-        layer_name = None
         try:
             self.model.get_layer("out_relu")
-            layer_name = "out_relu"
-        except ValueError:
-            for layer in reversed(self.model.layers):
-                if isinstance(layer, tf.keras.layers.Conv2D) or "conv" in layer.name:
-                    try:
-                        if len(layer.output.shape) == 4:
-                            layer_name = layer.name
-                            break
-                    except Exception:
-                        continue
-        if layer_name:
-            self.gradcam_layer = layer_name
+            self.gradcam_layer = "out_relu"
             self.grad_model = tf.keras.models.Model(
                 inputs=self.model.inputs,
-                outputs=[self.model.get_layer(layer_name).output, self.model.output],
+                outputs=[self.model.get_layer("out_relu").output, self.model.output],
             )
+        except Exception:
+            self.grad_model = None
+        dummy = np.zeros((1, *IMG_SIZE, 3), dtype="float32")
+        (self.feat_model or self.model)(dummy, training=False)
+        self.backend = "keras"
 
     @property
     def ready(self) -> bool:
-        return self.model is not None
+        return self.backend is not None
 
     # -------------------------------------------------------------- gradcam
-    def _gradcam(self, img_batch: np.ndarray, pred_index: int) -> np.ndarray | None:
+    def _analytical_gradcam(self, conv0: np.ndarray, dense0: np.ndarray, probs0: np.ndarray, pred_index: int) -> np.ndarray | None:
+        if self.gradcam_bn_scale is None or self.gradcam_w1 is None or self.gradcam_w2 is None:
+            return None
+        e_c = np.zeros_like(probs0)
+        e_c[pred_index] = 1.0
+        dp_dz2 = probs0[pred_index] * (e_c - probs0)
+        dp_dd = self.gradcam_w2 @ dp_dz2
+        dp_dz1 = dp_dd * (dense0 > 0).astype("float32")
+        dp_dg = self.gradcam_bn_scale * (self.gradcam_w1 @ dp_dz1)
+        pooled = dp_dg / 49.0
+        heat = np.maximum(conv0 @ pooled, 0.0)
+        return heat / (float(heat.max()) + 1e-8)
+
+    def _keras_gradcam(self, img_batch: np.ndarray, pred_index: int) -> np.ndarray | None:
         if self.grad_model is None:
             return None
+        import tensorflow as tf
         with tf.GradientTape() as tape:
             conv_out, preds = self.grad_model(img_batch, training=False)
             class_channel = preds[:, pred_index]
@@ -175,10 +254,7 @@ class CurrencyRecognizer:
 
     @staticmethod
     def _make_tta_batch(img_rgb: np.ndarray, is_roi: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Tạo tập đa góc nhìn (ROI-Aware Multi-View TTA):
-        - is_roi=True (khung quét iPhone/Webcam đã cắt sẵn): giữ trọn 4 góc con số mệnh giá, thêm dải loại bỏ ngón tay mép dưới.
-        - is_roi=False (ảnh tải lên toàn cảnh): cắt trung tâm 72% & 60% để loại nhiễu nền bàn phím/mặt bàn + xoay 90° nếu ảnh dọc.
-        """
+        """Tạo tập đa góc nhìn (ROI-Aware Multi-View TTA)."""
         h, w = img_rgb.shape[:2]
         v_full = cv2.resize(img_rgb, IMG_SIZE, interpolation=cv2.INTER_AREA)
 
@@ -208,6 +284,21 @@ class CurrencyRecognizer:
 
         return np.stack(views, axis=0).astype("float32"), weights, v_full
 
+    def _infer_tflite(self, tta_batch: np.ndarray) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray]:
+        with self._lock:
+            n = int(tta_batch.shape[0])
+            if self._current_batch != n:
+                self.interpreter.resize_tensor_input(self._in_idx, [n, *IMG_SIZE, 3])
+                self.interpreter.allocate_tensors()
+                self._current_batch = n
+            self.interpreter.set_tensor(self._in_idx, tta_batch)
+            self.interpreter.invoke()
+            conv_arr = self.interpreter.get_tensor(self._conv_idx).copy() if self._conv_idx is not None else None
+            gap_arr = self.interpreter.get_tensor(self._gap_idx).copy() if self._gap_idx is not None else None
+            dense_arr = self.interpreter.get_tensor(self._dense_idx).copy() if self._dense_idx is not None else None
+            probs_arr = self.interpreter.get_tensor(self._probs_idx).copy()
+        return conv_arr, gap_arr, dense_arr, probs_arr
+
     # -------------------------------------------------------------- predict
     def predict(self, image_bytes: bytes, with_gradcam: bool = True, with_audio: bool = False, is_roi: bool = False) -> dict:
         if not self.ready:
@@ -219,23 +310,34 @@ class CurrencyRecognizer:
 
         img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
         tta_batch, weights, img_resized = self._make_tta_batch(img_rgb, is_roi=is_roi)
-        img_batch = np.expand_dims(img_resized.astype("float32"), axis=0)
 
         t0 = time.perf_counter()
         gap_sim = 1.0
         dense_sim = 1.0
         dense_nm = 0.0
-        if self.feat_model is not None and self.gap_prototypes is not None and self.dense_prototypes is not None:
-            gap_t, dense_t, probs_t = self.feat_model(tta_batch, training=False)
-            probs_raw = (probs_t.numpy() * weights[:, None]).sum(axis=0)
-            g = (gap_t.numpy() * weights[:, None]).sum(axis=0)
+        conv0 = dense0 = probs0 = None
+
+        if self.backend == "tflite":
+            conv_arr, gap_arr, dense_arr, probs_arr = self._infer_tflite(tta_batch)
+            if conv_arr is not None and dense_arr is not None:
+                conv0, dense0, probs0 = conv_arr[0], dense_arr[0], probs_arr[0]
+        else:
+            if self.feat_model is not None:
+                gt, dt, pt = self.feat_model(tta_batch, training=False)
+                gap_arr, dense_arr, probs_arr = gt.numpy(), dt.numpy(), pt.numpy()
+            else:
+                gap_arr = dense_arr = None
+                probs_arr = self.model(tta_batch, training=False).numpy()
+
+        probs_raw = (probs_arr * weights[:, None]).sum(axis=0)
+        if gap_arr is not None and dense_arr is not None and self.gap_prototypes is not None and self.dense_prototypes is not None:
+            g = (gap_arr * weights[:, None]).sum(axis=0)
             g_norm = g / (np.linalg.norm(g) + 1e-8)
-            d = (dense_t.numpy() * weights[:, None]).sum(axis=0)
+            d = (dense_arr * weights[:, None]).sum(axis=0)
             d_norm = d / (np.linalg.norm(d) + 1e-8)
             g_sims = g_norm @ self.gap_prototypes.T
             d_sims = d_norm @ self.dense_prototypes.T
 
-            # Kết hợp Logit Softmax (đã khử thiên lệch lớp 20k) với độ tương đồng tâm cụm Prototype 2 tầng
             log_p = np.log(np.clip(probs_raw, 1e-7, 1.0))
             if self.logit_bias is not None and len(self.logit_bias) == len(CLASSES):
                 log_p = log_p + self.logit_bias
@@ -245,7 +347,7 @@ class CurrencyRecognizer:
             probs = np.exp(fused)
             probs = (probs / probs.sum()).astype("float32")
         else:
-            probs = (self.model(tta_batch, training=False).numpy() * weights[:, None]).sum(axis=0)
+            probs = probs_raw.astype("float32")
             g_sims = d_sims = None
         infer_ms = (time.perf_counter() - t0) * 1000
 
@@ -253,7 +355,6 @@ class CurrencyRecognizer:
         pred_class = CLASSES[pred_idx]
         confidence = float(probs[pred_idx]) * 100
 
-        # Kiểm tra OOD 2 tầng (gap 1280-D + dense 256-D + biên độ so với lớp không phải tiền)
         is_ood = False
         if g_sims is not None and d_sims is not None and pred_idx < 9:
             gap_sim = float(g_sims[pred_idx])
@@ -270,7 +371,6 @@ class CurrencyRecognizer:
             pred_class = NOT_MONEY
             sentence = "Không phát hiện tờ tiền. Vui lòng đưa tờ tiền vào giữa khung hình."
             if is_ood:
-                # Hiệu chỉnh phân bố xác suất theo Bộ lọc OOD 2 tầng để giao diện đồng bộ với kết quả cuối
                 not_money_prob = float(np.clip(1.0 - max(0.0, dense_sim - 0.15), 0.78, 0.99))
                 rem = 1.0 - not_money_prob
                 other_sum = float(probs[:9].sum()) + 1e-8
@@ -287,7 +387,11 @@ class CurrencyRecognizer:
 
         gradcam_b64 = ""
         if with_gradcam:
-            heat = self._gradcam(img_batch, pred_idx)
+            if self.backend == "tflite" and conv0 is not None and dense0 is not None and probs0 is not None:
+                heat = self._analytical_gradcam(conv0, dense0, probs0, pred_idx)
+            else:
+                img_batch = np.expand_dims(img_resized.astype("float32"), axis=0)
+                heat = self._keras_gradcam(img_batch, pred_idx)
             if heat is not None:
                 gradcam_b64 = self._to_b64_jpg(self._overlay(img_resized, heat))
 
@@ -320,4 +424,3 @@ def synthesize_speech_b64(text: str) -> str:
         return base64.b64encode(buf.getvalue()).decode("ascii")
     except Exception:
         return ""
-

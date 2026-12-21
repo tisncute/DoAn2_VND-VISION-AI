@@ -22,7 +22,7 @@ namespace CurrencyRecognitionWeb.Services
         {
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
                 var h = await _http.GetFromJsonAsync<AiHealth>("health", cts.Token) ?? new AiHealth();
                 h.Online = true;
                 return h;
@@ -34,34 +34,54 @@ namespace CurrencyRecognitionWeb.Services
             }
         }
 
-        /// <summary>Gửi ảnh sang /predict. Ném AiServiceException kèm thông báo tiếng Việt khi lỗi.</summary>
+        /// <summary>Gửi ảnh sang /predict (tự động thử lại 1 lần nếu dịch vụ AI trên Render đang thức dậy từ trạng thái ngủ và trả 502/503/504).</summary>
         public async Task<AiPredictResult> PredictAsync(byte[] image, string fileName, bool gradcam, bool audio, bool roi = false)
         {
-            using var form = new MultipartFormDataContent();
-            var img = new ByteArrayContent(image);
-            img.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
-            form.Add(img, "file", string.IsNullOrWhiteSpace(fileName) ? "frame.jpg" : fileName);
-            form.Add(new StringContent(gradcam ? "true" : "false"), "gradcam");
-            form.Add(new StringContent(audio ? "true" : "false"), "audio");
-            form.Add(new StringContent(roi ? "true" : "false"), "roi");
+            HttpResponseMessage? resp = null;
+            for (var attempt = 1; attempt <= 2; attempt++)
+            {
+                using var form = new MultipartFormDataContent();
+                var img = new ByteArrayContent(image);
+                img.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+                form.Add(img, "file", string.IsNullOrWhiteSpace(fileName) ? "frame.jpg" : fileName);
+                form.Add(new StringContent(gradcam ? "true" : "false"), "gradcam");
+                form.Add(new StringContent(audio ? "true" : "false"), "audio");
+                form.Add(new StringContent(roi ? "true" : "false"), "roi");
 
-            HttpResponseMessage resp;
-            try
-            {
-                resp = await _http.PostAsync("predict", form);
-            }
-            catch (Exception ex)
-            {
-                throw new AiServiceException("Không kết nối được dịch vụ AI. Vui lòng kiểm tra AIService đang chạy ở cổng 8001. (" + ex.Message + ")");
+                try
+                {
+                    resp = await _http.PostAsync("predict", form);
+                }
+                catch (Exception ex) when (attempt == 1)
+                {
+                    _logger.LogWarning("Predict lần 1 lỗi kết nối ({msg}), thử lại sau 1.5s...", ex.Message);
+                    await Task.Delay(1500);
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    throw new AiServiceException("Không kết nối được dịch vụ AI. Vui lòng thử lại sau vài giây. (" + ex.Message + ")");
+                }
+
+                if ((int)resp.StatusCode is 502 or 503 or 504 && attempt == 1)
+                {
+                    resp.Dispose();
+                    await Task.Delay(1800);
+                    continue;
+                }
+                break;
             }
 
-            if (!resp.IsSuccessStatusCode)
+            using (resp!)
             {
-                var detail = await ReadDetailAsync(resp);
-                throw new AiServiceException(detail);
+                if (!resp!.IsSuccessStatusCode)
+                {
+                    var detail = await ReadDetailAsync(resp);
+                    throw new AiServiceException(detail);
+                }
+                return await resp.Content.ReadFromJsonAsync<AiPredictResult>()
+                       ?? throw new AiServiceException("Dịch vụ AI trả về dữ liệu rỗng.");
             }
-            return await resp.Content.ReadFromJsonAsync<AiPredictResult>()
-                   ?? throw new AiServiceException("Dịch vụ AI trả về dữ liệu rỗng.");
         }
 
         public async Task<byte[]?> TextToSpeechAsync(string text)

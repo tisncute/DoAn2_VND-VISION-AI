@@ -4,6 +4,7 @@ Dịch vụ AI (FastAPI) - Hệ thống nhận diện mệnh giá tiền Việt 
 Chạy:  .venv\\Scripts\\python -m uvicorn main:app --host 127.0.0.1 --port 8001
 Web ASP.NET Core gọi các API này qua HttpClient (http://127.0.0.1:8001).
 """
+import asyncio
 import base64
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -11,7 +12,7 @@ from fastapi.responses import Response
 
 from currency_model import CLASS_LABELS_VN, CLASSES, CONF_THRESHOLD, IMG_SIZE, CurrencyRecognizer, synthesize_speech_b64
 
-app = FastAPI(title="Hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị", version="1.0.0")
+app = FastAPI(title="Hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị", version="1.1.0")
 recognizer = CurrencyRecognizer()
 MAX_BYTES = 10 * 1024 * 1024
 
@@ -19,13 +20,14 @@ MAX_BYTES = 10 * 1024 * 1024
 @app.on_event("startup")
 def _startup() -> None:
     ok = recognizer.load()
-    print("[AI] Mô hình:", recognizer.model_path if ok else recognizer.load_error)
+    print(f"[AI] Backend={recognizer.backend} Model={recognizer.model_path if ok else recognizer.load_error}")
 
 
 @app.get("/health")
 def health():
     return {
         "status": "ok" if recognizer.ready else "no_model",
+        "backend": recognizer.backend,
         "model_loaded": recognizer.ready,
         "model_path": str(recognizer.model_path) if recognizer.model_path else None,
         "gradcam_layer": recognizer.gradcam_layer,
@@ -40,7 +42,7 @@ def health():
 @app.post("/reload")
 def reload_model():
     ok = recognizer.load()
-    return {"model_loaded": ok, "message": None if ok else recognizer.load_error}
+    return {"model_loaded": ok, "backend": recognizer.backend, "message": None if ok else recognizer.load_error}
 
 
 @app.post("/predict")
@@ -58,7 +60,7 @@ async def predict(
     if not recognizer.ready:
         raise HTTPException(503, recognizer.load_error or "Mô hình chưa sẵn sàng.")
     try:
-        return recognizer.predict(data, with_gradcam=gradcam, with_audio=audio, is_roi=roi)
+        return await asyncio.to_thread(recognizer.predict, data, gradcam, audio, roi)
     except ValueError as e:
         raise HTTPException(400, str(e))
 
@@ -69,4 +71,3 @@ def tts(text: str = Form(...)):
     if not b64:
         raise HTTPException(502, "Không tạo được giọng nói (kiểm tra kết nối Internet).")
     return Response(content=base64.b64decode(b64), media_type="audio/mpeg")
-
