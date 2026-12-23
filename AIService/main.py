@@ -1,9 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Dịch vụ AI (FastAPI) - Hệ thống nhận diện mệnh giá tiền Việt Nam.
-Chạy:  .venv\\Scripts\\python -m uvicorn main:app --host 127.0.0.1 --port 8001
-Web ASP.NET Core gọi các API này qua HttpClient (http://127.0.0.1:8001).
-"""
 import asyncio
 import base64
 

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CurrencyRecognitionWeb.Controllers
 {
-    /// <summary>Nhận diện mệnh giá: Upload ảnh và Webcam thời gian thực (không lưu DB).</summary>
     public class RecognizeController : Controller
     {
         private readonly RecognitionService _service;
@@ -58,7 +57,6 @@ namespace CurrencyRecognitionWeb.Controllers
             return View();
         }
 
-        // Giao diện toàn màn hình riêng cho iPhone / điện thoại (PWA)
         [HttpGet]
         public async Task<IActionResult> Mobile()
         {

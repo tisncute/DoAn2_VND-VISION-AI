@@ -1,8 +1,3 @@
-# ==============================================================================
-# CÀI ĐẶT TÊN MIỀN BẢO MẬT HTTPS CỤC BỘ: https://vnd-vision.ai
-# - Bật Webcam & Camera trực tiếp ngay trên https://vnd-vision.ai (không còn "Không bảo mật")
-# - Chạy 1 lần duy nhất: .\setup_domain.ps1 (chọn Yes ở hộp thoại UAC)
-# ==============================================================================
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Write-Host "Dang yeu cau quyen Administrator de cau hinh HTTPS cho https://vnd-vision.ai ..." -ForegroundColor Yellow
@@ -17,7 +12,6 @@ $pfxPath = Join-Path $certDir "vnd-vision-ai.pfx"
 $cerPath = Join-Path $certDir "vnd-vision-ai.cer"
 $friendly = "VND Vision AI Local HTTPS"
 
-# 1. Cập nhật file hosts (ghi chuẩn ASCII để Windows DNS nhận ngay)
 $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
 $content = [System.IO.File]::ReadAllText($hosts)
 $entries = @("127.0.0.1 vnd-vision.ai", "127.0.0.1 www.vnd-vision.ai")
@@ -30,7 +24,6 @@ foreach ($line in $entries) {
     }
 }
 
-# 2. Tạo chứng chỉ SSL nội bộ chuẩn Chrome/Edge (SAN: vnd-vision.ai, www.vnd-vision.ai, localhost)
 Get-ChildItem Cert:\LocalMachine\My   | Where-Object { $_.FriendlyName -eq $friendly } | Remove-Item -Force -ErrorAction SilentlyContinue
 Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.FriendlyName -eq $friendly } | Remove-Item -Force -ErrorAction SilentlyContinue
 
@@ -52,7 +45,6 @@ Import-Certificate    -FilePath $cerPath -CertStoreLocation "Cert:\LocalMachine\
 Remove-Item -Path $cerPath -Force -ErrorAction SilentlyContinue
 Write-Host "[OK] Da tao va tin cay chung chi SSL tai: $pfxPath" -ForegroundColor Green
 
-# 3. Bật dịch vụ IP Helper (iphlpsvc) & chuyển tiếp cổng 80 -> 5050, 443 -> 5051
 Set-Service -Name iphlpsvc -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service -Name iphlpsvc -ErrorAction SilentlyContinue
 netsh interface portproxy delete v4tov4 listenaddress=127.0.0.1 listenport=80  2>$null | Out-Null

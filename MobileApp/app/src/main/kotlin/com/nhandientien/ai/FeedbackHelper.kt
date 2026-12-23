@@ -8,11 +8,6 @@ import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
-/**
- * Hỗ trợ phản hồi đa giác quan cho người khiếm thị:
- * 1. Đọc giọng nói tiếng Việt offline (Android TextToSpeech).
- * 2. Rung điện thoại theo mã nhịp riêng cho từng mệnh giá VNĐ.
- */
 class FeedbackHelper(context: Context) {
 
     private var ttsReady = false
@@ -37,12 +32,6 @@ class FeedbackHelper(context: Context) {
         }
     }
 
-    /**
-     * Mã rung xúc giác phân biệt 9 mệnh giá (S = ngắn 110ms, L = dài 340ms):
-     * 1k: S | 2k: S-S | 5k: S-S-S
-     * 10k: L | 20k: L-S | 50k: L-S-S
-     * 100k: L-L | 200k: L-L-S | 500k: L-L-L
-     */
     fun vibrateForDenomination(code: String) {
         val vib = vibrator ?: return
         if (!vib.hasVibrator()) return

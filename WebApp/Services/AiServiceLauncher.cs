@@ -3,10 +3,6 @@ using System.Net.Sockets;
 
 namespace CurrencyRecognitionWeb.Services
 {
-    /// <summary>
-    /// Tự động khởi chạy dịch vụ AI Python (FastAPI, cổng 8001) khi WebApp chạy trên máy cục bộ
-    /// nếu cổng 8001 chưa được mở sẵn. Nhờ vậy bấm F5 ở bất kỳ cấu hình nào trong VS Code cũng chạy đủ cả AI + Web.
-    /// </summary>
     public class AiServiceLauncher : IHostedService, IDisposable
     {
         private readonly IWebHostEnvironment _env;
@@ -90,7 +86,7 @@ namespace CurrencyRecognitionWeb.Services
                     _proc.Dispose();
                 }
             }
-            catch { /* ignore */ }
+            catch { }
             finally { _proc = null; }
         }
 
@@ -103,7 +99,7 @@ namespace CurrencyRecognitionWeb.Services
                 var ok = ar.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(300));
                 if (ok && client.Connected) { client.EndConnect(ar); return true; }
             }
-            catch { /* ignore */ }
+            catch { }
             return false;
         }
     }

@@ -1,17 +1,11 @@
-/* =============================================================================
-   VNĐ Vision AI — Design System (ui-ux-pro-max)
-   Style: Minimalism & Swiss Style · Light · High contrast (WCAG AA)
-   Source of truth: design-system/vnd-vision-ai/MASTER.md
-   ============================================================================= */
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 
 :root {
-    /* Color tokens */
     --color-primary: #1E40AF;
     --color-primary-hover: #1E3A8A;
     --color-on-primary: #FFFFFF;
     --color-secondary: #3B82F6;
-    --color-accent: #15803D;          /* green-700: white text 5.0:1 (AA) */
+    --color-accent: #15803D;
     --color-accent-hover: #166534;
     --color-on-accent: #FFFFFF;
     --color-background: #F7F9FC;
@@ -20,7 +14,7 @@
     --color-heading: #1E3A8A;
     --color-card: #FFFFFF;
     --color-muted: #E9EFF5;
-    --color-muted-foreground: #475569; /* 7.5:1 on white */
+    --color-muted-foreground: #475569;
     --color-border: #DBE4F0;
     --color-border-strong: #BFDBFE;
     --color-warning: #B45309;
@@ -29,12 +23,10 @@
     --color-destructive: #DC2626;
     --color-ring: #1E40AF;
 
-    /* Typography */
     --font-heading: 'Lexend', 'Segoe UI', system-ui, sans-serif;
     --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    /* Spacing (8px rhythm) & shape */
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
     --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
     --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px;
@@ -79,7 +71,6 @@ a:hover { color: var(--color-primary-hover); }
 .text-heading { color: var(--color-heading) !important; }
 .text-accent { color: var(--color-accent) !important; }
 
-/* Visible keyboard focus everywhere */
 :focus-visible {
     outline: 3px solid var(--color-ring);
     outline-offset: 2px;
@@ -93,7 +84,6 @@ a:hover { color: var(--color-primary-hover); }
 }
 .skip-link:focus { top: var(--space-3); color: #fff; }
 
-/* ─── Header ─── */
 .site-header {
     background: rgba(255, 255, 255, 0.96);
     border-bottom: 1px solid var(--color-border);
@@ -140,7 +130,6 @@ a:hover { color: var(--color-primary-hover); }
 .ai-dot.warn    { background: #D97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2); }
 .ai-dot.offline { background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
 
-/* ─── Buttons (min 44px target) ─── */
 .btn-ui {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
     min-height: 48px; padding: 0 var(--space-5);
@@ -164,7 +153,6 @@ a:hover { color: var(--color-primary-hover); }
 .btn-danger-ui { background: var(--color-card); color: var(--color-destructive); border-color: #FECACA; }
 .btn-danger-ui:hover:not(:disabled) { background: #FEF2F2; color: #B91C1C; border-color: var(--color-destructive); }
 
-/* ─── Surfaces ─── */
 .card-ui {
     background: var(--color-card);
     border: 1px solid var(--color-border);
@@ -196,7 +184,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 }
 .icon-tile.green { background: var(--color-success-bg); color: var(--color-accent); }
 
-/* ─── Hero ─── */
 .hero {
     background: var(--color-card);
     border: 1px solid var(--color-border);
@@ -230,13 +217,11 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .spec-list .k { color: var(--color-muted-foreground); }
 .spec-list .v { font-family: var(--font-mono); font-weight: 600; color: var(--color-foreground); text-align: right; }
 
-/* ─── KPIs ─── */
 .kpi { padding: var(--space-5); height: 100%; }
 .kpi .num { font-family: var(--font-heading); font-weight: 700; font-size: clamp(1.7rem, 3vw, 2.2rem); color: var(--color-heading); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .kpi .lbl { font-weight: 600; color: var(--color-foreground); margin-top: var(--space-1); }
 .kpi .sub { font-size: 0.9rem; color: var(--color-muted-foreground); }
 
-/* ─── CTA band ─── */
 .cta-band {
     background: var(--color-heading);
     color: #fff;
@@ -248,7 +233,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .cta-band .btn-outline-ui { background: transparent; color: #fff; border-color: rgba(255,255,255,0.55); }
 .cta-band .btn-outline-ui:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: #fff; }
 
-/* ─── Steps ─── */
 .step-num {
     width: 36px; height: 36px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
@@ -256,7 +240,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
     flex-shrink: 0;
 }
 
-/* ─── Upload & preview ─── */
 .dropzone {
     border: 2px dashed var(--color-border-strong);
     border-radius: var(--radius-lg);
@@ -275,7 +258,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
     background: var(--color-muted);
 }
 
-/* ─── Result panel ─── */
 .result-banner {
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
@@ -298,7 +280,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .prob-row.top .prob-fill { background: var(--color-primary); }
 .prob-row.top .meta { font-weight: 700; color: var(--color-foreground); }
 
-/* ─── Camera ─── */
 .camera-frame {
     position: relative; background: #0F172A;
     border-radius: var(--radius-lg); overflow: hidden;
@@ -321,7 +302,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .form-switch .form-check-input:checked { background-color: var(--color-primary); border-color: var(--color-primary); }
 .form-check-label { cursor: pointer; font-weight: 600; }
 
-/* ─── Tables ─── */
 .table-ui { margin: 0; --bs-table-bg: transparent; font-size: 0.98rem; }
 .table-ui thead th {
     background: var(--color-surface-tint); color: var(--color-heading);
@@ -345,7 +325,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .figure-ui img { width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: #fff; }
 .figure-ui figcaption { font-weight: 600; color: var(--color-heading); margin-bottom: var(--space-3); font-family: var(--font-heading); }
 
-/* ─── Alerts ─── */
 .alert-ui {
     display: flex; gap: var(--space-3); align-items: flex-start;
     padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid; font-weight: 500;
@@ -353,7 +332,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 .alert-ui.warn  { background: var(--color-warning-bg); border-color: #FED7AA; color: #9A3412; }
 .alert-ui.error { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
 
-/* ─── Footer ─── */
 .site-footer {
     background: var(--color-card);
     border-top: 1px solid var(--color-border);
@@ -363,7 +341,6 @@ a.card-link:hover .card-title-ui { color: var(--color-primary); }
 }
 .site-footer strong { color: var(--color-heading); font-family: var(--font-heading); }
 
-/* ─── Motion preferences ─── */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

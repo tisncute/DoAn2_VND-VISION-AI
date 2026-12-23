@@ -1,11 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Lõi AI nhận diện mệnh giá tiền Việt Nam (MobileNetV2 Transfer Learning).
-- Ưu tiên bộ máy suy luận gọn nhẹ LiteRT / TFLite 4-đầu-ra (server_mobilenetv2_full.tflite, Float32 100% khớp Keras,
-  chỉ tốn ~85 MB RAM cho Cloud/Render 512 MB, kèm Grad-CAM giải tích chính xác tuyệt đối tại tầng 'out_relu').
-- Tự động dự phòng sang TensorFlow Keras (.keras) nếu chạy trên môi trường chỉ có tệp .keras.
-- Tích hợp ROI-Aware Multi-View TTA, Prototype-Calibrated Logit Fusion, Bộ lọc OOD 2 tầng & giọng đọc gTTS.
-"""
 from __future__ import annotations
 
 import base64
@@ -47,7 +39,7 @@ KERAS_FILENAMES = ["best_mobilenetv2_currency.keras", "mobilenetv2_currency.kera
 
 def _candidate_model_dirs() -> list[Path]:
     here = Path(__file__).resolve().parent
-    dirs = [here.parent / "models", here / "models", here.parent, Path(r"D:\XLA_Kien")]
+    dirs = [here.parent / "models", here / "models", here.parent]
     env = os.environ.get("MODEL_PATH")
     if env:
         p = Path(env)
@@ -60,7 +52,6 @@ def find_model_path() -> Path | None:
     if env:
         p = Path(env)
         if p.is_file():
-            # Nếu trỏ vào .keras nhưng cạnh đó có bản 4-output .tflite siêu nhẹ -> ưu tiên bản .tflite
             sibling_tfl = p.parent / TFLITE_SERVER_FILENAME
             if p.suffix == ".keras" and sibling_tfl.is_file():
                 return sibling_tfl
@@ -88,7 +79,7 @@ def _get_tflite_interpreter_cls():
 
 class CurrencyRecognizer:
     def __init__(self) -> None:
-        self.backend: str | None = None  # "tflite" | "keras"
+        self.backend: str | None = None
         self.interpreter = None
         self._lock = threading.Lock()
         self._current_batch: int = 0
@@ -113,7 +104,6 @@ class CurrencyRecognizer:
         self.load_error: str | None = None
         self.gradcam_layer: str | None = None
 
-    # ------------------------------------------------------------------ load
     def load(self) -> bool:
         path = find_model_path()
         if path is None:
@@ -129,7 +119,7 @@ class CurrencyRecognizer:
             self.model_path = path
             self.load_error = None
             return True
-        except Exception as e:  # pragma: no cover
+        except Exception as e:
             self.load_error = f"Lỗi nạp mô hình: {e}"
             self.backend = None
             self.interpreter = None
@@ -174,7 +164,6 @@ class CurrencyRecognizer:
             elif len(shp) == 2 and shp[-1] == len(CLASSES):
                 self._probs_idx = idx
 
-        # Khởi tạo sẵn arena cho batch=4 (kích thước phổ biến nhất của TTA)
         interp.resize_tensor_input(self._in_idx, [4, *IMG_SIZE, 3])
         interp.allocate_tensors()
         self._current_batch = 4
@@ -212,7 +201,6 @@ class CurrencyRecognizer:
     def ready(self) -> bool:
         return self.backend is not None
 
-    # -------------------------------------------------------------- gradcam
     def _analytical_gradcam(self, conv0: np.ndarray, dense0: np.ndarray, probs0: np.ndarray, pred_index: int) -> np.ndarray | None:
         if self.gradcam_bn_scale is None or self.gradcam_w1 is None or self.gradcam_w2 is None:
             return None
@@ -254,7 +242,6 @@ class CurrencyRecognizer:
 
     @staticmethod
     def _make_tta_batch(img_rgb: np.ndarray, is_roi: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Tạo tập đa góc nhìn (ROI-Aware Multi-View TTA)."""
         h, w = img_rgb.shape[:2]
         v_full = cv2.resize(img_rgb, IMG_SIZE, interpolation=cv2.INTER_AREA)
 
@@ -299,7 +286,6 @@ class CurrencyRecognizer:
             probs_arr = self.interpreter.get_tensor(self._probs_idx).copy()
         return conv_arr, gap_arr, dense_arr, probs_arr
 
-    # -------------------------------------------------------------- predict
     def predict(self, image_bytes: bytes, with_gradcam: bool = True, with_audio: bool = False, is_roi: bool = False) -> dict:
         if not self.ready:
             raise RuntimeError(self.load_error or "Mô hình chưa sẵn sàng.")
@@ -416,7 +402,6 @@ class CurrencyRecognizer:
 
 
 def synthesize_speech_b64(text: str) -> str:
-    """Tạo giọng đọc tiếng Việt bằng gTTS (cần Internet). Lỗi mạng -> trả chuỗi rỗng, không làm hỏng kết quả."""
     try:
         from gtts import gTTS
         buf = io.BytesIO()

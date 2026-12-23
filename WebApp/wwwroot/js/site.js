@@ -1,4 +1,3 @@
-// Hàm đọc tiếng Việt: ưu tiên âm thanh MP3 từ gTTS, dự phòng Web Speech API của trình duyệt
 window.VndAudio = {
     currentAudio: null,
     playBase64OrSpeak(base64Mp3, text) {
@@ -12,7 +11,6 @@ window.VndAudio = {
             return;
         }
         if (text) {
-            // Gọi endpoint proxy /Home/Speak để lấy giọng gTTS tiếng Việt mượt nhất
             const url = "/Home/Speak?text=" + encodeURIComponent(text);
             this.currentAudio = new Audio(url);
             this.currentAudio.play().catch(() => this.speakFallback(text));
@@ -30,7 +28,6 @@ window.VndAudio = {
     }
 };
 
-// Tự động cập nhật đèn trạng thái dịch vụ AI trên thanh điều hướng (tự kiểm tra lại khi AI đang khởi động)
 document.addEventListener("DOMContentLoaded", () => {
     const badge = document.getElementById("navAiStatus");
     if (!badge) return;

@@ -1,4 +1,3 @@
-# Khởi chạy nhanh toàn bộ Hệ thống (AI FastAPI + ASP.NET Core MVC)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 

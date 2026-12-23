@@ -192,7 +192,6 @@
         let autoScan = true, voiceOn = true;
         let lastClass = null, stableHits = 0, lastSpokenAt = 0, lastSentence = "";
 
-        // Dùng Web Audio API thay vì thẻ <audio> để KHÔNG BAO GIỜ làm đơ/tạm dừng Camera <video> trên iPhone Safari!
         let audioCtx = null;
         let currentSource = null;
 
@@ -201,7 +200,6 @@
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!audioCtx && AC) audioCtx = new AC();
                 if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-                // Phát 1 mẫu im lặng để iOS mở khóa AudioContext vĩnh viễn cho phiên này
                 if (audioCtx) {
                     const buf = audioCtx.createBuffer(1, 1, 22050);
                     const src = audioCtx.createBufferSource();
@@ -244,7 +242,6 @@
                 }
                 if (ab && await playAudioBuffer(ab)) return;
             } catch (_) {}
-            // Dự phòng SpeechSynthesis
             if ("speechSynthesis" in window) {
                 try {
                     window.speechSynthesis.cancel();
@@ -255,7 +252,6 @@
             }
         }
 
-        // Bảo vệ chống iPhone tạm dừng <video> khi chuyển tab hoặc khóa màn hình
         function ensureVideoPlaying() {
             if (stream && video.paused) {
                 video.play().catch(() => {});
@@ -281,7 +277,6 @@
                     lastClass = data.status === "ok" ? data.predictedClass : null;
                     stableHits = data.status === "ok" ? 1 : 0;
                 }
-                // Trong chế độ tự quét: cần 2 khung liên tiếp trùng khớp mới hiển thị mệnh giá (tránh nhấp nháy lúc lia máy)
                 if (data.status === "ok" && stableHits < 2) {
                     if (resSub.textContent.includes("Đang kết nối")) {
                         resSub.textContent = "AI đã sẵn sàng • Đang xác nhận tờ tiền...";
@@ -360,7 +355,6 @@
             }
         }
 
-        // Ánh xạ chính xác tọa độ khung nét đứt (kể cả khi iOS Safari dùng object-fit: cover dọc/ngang) + lề đệm 6% giữ trọn 4 góc số mệnh giá
         function captureGuideBlob() {
             return new Promise(resolve => {
                 const vw = video.videoWidth || 640;

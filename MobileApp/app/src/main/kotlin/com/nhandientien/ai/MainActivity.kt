@@ -106,7 +106,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
     val manualTrigger = remember { AtomicBoolean(false) }
 
-    // Bộ lọc ổn định cho chế độ quét tự động
     val autoScanRef = rememberUpdatedState(autoScan)
     val voiceRef = rememberUpdatedState(voiceEnabled)
     val vibrateRef = rememberUpdatedState(vibrateEnabled)
@@ -127,7 +126,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
         }
     }
 
-    // Chọn ảnh từ thư viện điện thoại
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         statusText = "Đang phân tích ảnh từ thư viện..."
@@ -171,7 +169,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // 1. Vùng kết quả cực lớn, độ tương phản cao (chạm vào để đọc lại)
             Surface(
                 color = bannerBg,
                 modifier = Modifier
@@ -207,7 +204,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
                 }
             }
 
-            // 2. Vùng Camera toàn màn hình — CHẠM BẤT KỲ ĐÂU ĐỂ QUÉT NGAY
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -296,7 +292,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
                         }
                     )
 
-                    // Khung canh tờ tiền nổi bật
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.84f)
@@ -304,7 +299,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
                             .border(3.dp, Color(0xFF38BDF8), RoundedCornerShape(18.dp))
                     )
 
-                    // Dải gợi ý lớn ở cuối khung camera
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -334,7 +328,6 @@ fun CurrencyAppScreen(classifier: CurrencyClassifier, feedback: FeedbackHelper) 
                 }
             }
 
-            // 3. Thanh điều khiển nút lớn dễ bấm
             Surface(color = Color(0xFF0F172A), tonalElevation = 6.dp) {
                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

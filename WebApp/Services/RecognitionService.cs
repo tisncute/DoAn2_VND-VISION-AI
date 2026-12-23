@@ -2,7 +2,6 @@ using CurrencyRecognitionWeb.Models;
 
 namespace CurrencyRecognitionWeb.Services
 {
-    /// <summary>Nghiệp vụ nhận diện ảnh tiền tệ: kiểm tra file hợp lệ và gọi dịch vụ AI FastAPI (không lưu DB).</summary>
     public class RecognitionService
     {
         public static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };

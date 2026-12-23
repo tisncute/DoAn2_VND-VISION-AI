@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace CurrencyRecognitionWeb.Models
 {
-    /// <summary>Kết quả JSON trả về từ dịch vụ AI Python (FastAPI /predict).</summary>
     public class AiPredictResult
     {
         [JsonPropertyName("predicted_class")] public string PredictedClass { get; set; } = "";
@@ -35,7 +34,6 @@ namespace CurrencyRecognitionWeb.Models
         public bool Online { get; set; }
     }
 
-    /// <summary>ViewModel trang Nhận diện ảnh (không lưu DB).</summary>
     public class RecognizeViewModel
     {
         public AiPredictResult? Result { get; set; }

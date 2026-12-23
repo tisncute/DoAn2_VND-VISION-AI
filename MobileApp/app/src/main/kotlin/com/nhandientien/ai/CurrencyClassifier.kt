@@ -23,11 +23,6 @@ data class RecognitionResult(
     val vibrationHint: String
 )
 
-/**
- * Bộ phân loại tiền Việt Nam Offline bằng TensorFlow Lite (MobileNetV2 Transfer Learning).
- * Tiền xử lý khớp 100% lúc huấn luyện: RGB 224x224 float32 thang [0..255]
- * (lớp Rescaling(1/127.5, offset=-1.0) đã được nhúng sẵn trong file .tflite).
- */
 class CurrencyClassifier(context: Context) : AutoCloseable {
 
     companion object {
@@ -110,7 +105,6 @@ class CurrencyClassifier(context: Context) : AutoCloseable {
         scaled.getPixels(pixelBuffer, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
         inputBuffer.rewind()
         for (px in pixelBuffer) {
-            // float32 trong [0..255] vì Rescaling đã nằm trong mô hình
             inputBuffer.putFloat(((px shr 16) and 0xFF).toFloat())
             inputBuffer.putFloat(((px shr 8) and 0xFF).toFloat())
             inputBuffer.putFloat((px and 0xFF).toFloat())

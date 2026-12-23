@@ -1,6 +1,3 @@
-# ==============================================================================
-# TẠO LINK HTTPS MỞ NGAY TRÊN IPHONE (CHẠY ĐƯỢC CAMERA SAU + CÀI APP PWA)
-# ==============================================================================
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cf = Join-Path $root "tools\cloudflared.exe"
@@ -9,7 +6,6 @@ Write-Host "=================================================================" -
 Write-Host "  MO APP NHAN DIEN TIEN AI TREN IPHONE (HTTPS + CAMERA SAU)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# Kiểm tra WebApp cổng 5050 đã chạy chưa; nếu chưa thì tự chạy nền luôn
 $listening = Get-NetTCPConnection -LocalPort 5050 -State Listen -ErrorAction SilentlyContinue
 $webProc = $null
 if (-not $listening) {

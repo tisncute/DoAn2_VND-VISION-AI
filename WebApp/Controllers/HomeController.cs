@@ -16,7 +16,6 @@ namespace CurrencyRecognitionWeb.Controllers
             _env = env;
         }
 
-        // Trang chủ (Landing page)
         public async Task<IActionResult> Index()
         {
             ViewBag.Health = await _ai.GetHealthAsync();
@@ -24,18 +23,15 @@ namespace CurrencyRecognitionWeb.Controllers
             return View();
         }
 
-        // Trang giới thiệu & so sánh mô hình AI
         public async Task<IActionResult> Model()
         {
             ViewBag.Health = await _ai.GetHealthAsync();
             return View();
         }
 
-        // API kiểm tra trạng thái dịch vụ AI
         [HttpGet]
         public async Task<IActionResult> AiStatus() => Json(await _ai.GetHealthAsync());
 
-        // Phát lại giọng đọc tiếng Việt (gTTS)
         [HttpGet]
         public async Task<IActionResult> Speak(string text)
         {

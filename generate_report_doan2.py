@@ -1,32 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Script tạo Báo cáo ĐỒ ÁN CƠ SỞ 02 tuân thủ nghiêm ngặt 100% Quyết định số 309/QĐ-ĐHNCT
-ngày 08/12/2016 của Hiệu trưởng Trường Đại học Nam Cần Thơ.
-
-Các quy chuẩn định dạng được áp dụng chính xác theo QĐ 309/QĐ-ĐHNCT:
-- Khổ giấy A4 (21 x 29,7 cm); Lề trái 3,5 cm, Lề phải 2,0 cm, Lề trên 2,5 cm, Lề dưới 2,5 cm;
-  Header 1,0 cm, Footer 1,0 cm (không ghi tên đề tài/sinh viên/CBHD ở header/footer).
-- Kiểu chữ Times New Roman, màu đen thống nhất, cỡ chữ nội dung 13 pt, thụt đầu dòng đoạn văn 1,0 cm,
-  cách dòng nội dung 1,2 (riêng Tài liệu tham khảo, Bảng, Hình, Phụ lục, Ghi chú nguồn cách dòng 1,0),
-  Paragraph Spacing: Before 6 pt, After 0 pt.
-- Trang bìa chính (có Logo DNC) & Trang phụ bìa: khung viền trang, không tính số trang,
-  Trường/Khoa cỡ 14 đậm, Tác giả/MSSV cỡ 14 đậm, Tên đề tài cỡ 20 đậm, Đồ án/Ngành/Mã ngành cỡ 14 đậm,
-  Cán bộ hướng dẫn (bìa phụ) cỡ 13 đậm, Tháng - Năm cỡ 13 thường.
-- Phần đầu đánh số La-mã thường (i, ii, iii...) cỡ 13 giữa trang: Lời cảm tạ -> Trang cam kết ->
-  Nhận xét của cán bộ hướng dẫn -> Mục lục (tối đa mục cấp 2, có số trang thực, Phụ lục không ghi chi tiết) ->
-  Danh sách bảng -> Danh sách hình -> Danh mục từ viết tắt.
-- Nội dung chính đánh số Á-rập (1, 2, 3...) cỡ 13 giữa trang từ Chương 1 đến Phụ lục:
-  + Chương: trang mới, CHƯƠNG X / TÊN CHƯƠNG viết hoa, in đậm, cỡ 14, canh giữa, không dấu chấm/hai chấm.
-  + Mục cấp 1 (1.1 TÊN MỤC): sát lề trái, chữ hoa, in đậm, cỡ 13, không dấu chấm sau số hay cuối dòng.
-  + Mục cấp 2 (1.1.1 Tên mục): cách lề trái 1,0 cm, chữ thường, in đậm, cỡ 13, không dấu chấm cuối dòng.
-  + Mục cấp 3 (1.1.1.1 Tên mục): cách lề trái 1,0 cm, chữ thường, in đậm, cỡ 13 (không đưa vào Mục lục).
-  + Bảng: tên bảng đặt phía trên bảng, canh trái, chữ thường cỡ 13; số liệu canh phải, dấu phẩy thập phân.
-  + Hình: inline with text, canh giữa, không khung viền ảnh; tên hình phía dưới hình, canh giữa, chữ thường cỡ 13.
-  + Nguồn trích dẫn dưới bảng/hình: canh giữa, in nghiêng, cỡ 11, cách dòng 1,0.
-  + Công thức: đánh số (2.1), (2.2)... sát lề phải kèm giải thích ký hiệu ngay bên dưới.
-  + Trích dẫn & Tài liệu tham khảo: kiểu Tác giả (năm), xếp riêng Tiếng Việt (ABC theo tên) & Tiếng Anh (ABC theo họ),
-    cách dòng 1,0, dòng thứ 2 trở đi lùi vào 1,0 cm (hanging indent).
-"""
 import io
 import os
 import subprocess
@@ -43,13 +14,12 @@ IMG_DIR = os.path.join(ROOT, "WebApp", "wwwroot", "images", "model")
 REPORT_DIR = os.path.join(ROOT, "FileBaiBaoCao") if os.path.isdir(os.path.join(ROOT, "FileBaiBaoCao")) else ROOT
 OUT_DOCX = os.path.join(REPORT_DIR, "LeDuongHuynhTin_222908_DH23TIN09_DoAn2_NhanDienTienAI.docx")
 BLACK = RGBColor(0, 0, 0)
-CONTENT_WIDTH_CM = 15.5  # 21,0 - 3,5 - 2,0 = 15,5 cm
+CONTENT_WIDTH_CM = 15.5
 
 _BM_COUNTER = 1
-_TOC_ITEMS = []     # (level, display_text, bm_name)  level: 0=front/back, 1=chapter, 2=h1(1.1), 3=h2(1.1.1)
-_TABLE_ITEMS = []   # (caption_text, bm_name)
-_FIGURE_ITEMS = []  # (caption_text, bm_name)
-
+_TOC_ITEMS = []
+_TABLE_ITEMS = []
+_FIGURE_ITEMS = []
 
 def _next_bm(prefix="bm"):
     global _BM_COUNTER
@@ -57,8 +27,6 @@ def _next_bm(prefix="bm"):
     _BM_COUNTER += 1
     return name
 
-
-# ================= XML & FORMAT HELPERS =================
 def set_run_font(run, size=13, bold=False, italic=False, color=BLACK, name="Times New Roman"):
     run.font.name = name
     rPr = run._element.get_or_add_rPr()
@@ -73,9 +41,7 @@ def set_run_font(run, size=13, bold=False, italic=False, color=BLACK, name="Time
     run.font.italic = italic
     run.font.color.rgb = color if color is not None else BLACK
 
-
 def add_run_with_latin(p, text, size=13, bold=False, italic=False):
-    """Hỗ trợ cú pháp *thuật ngữ nước ngoài* để tự động in nghiêng theo Mục 1.2.3 QĐ 309."""
     clean_text = text.replace("`", "")
     parts = clean_text.split("*")
     for idx, seg in enumerate(parts):
@@ -84,7 +50,6 @@ def add_run_with_latin(p, text, size=13, bold=False, italic=False):
         is_it = italic or (idx % 2 == 1)
         r = p.add_run(seg)
         set_run_font(r, size=size, bold=bold, italic=is_it)
-
 
 def attach_bookmark(paragraph, bm_name):
     bm_id = str(abs(hash(bm_name)) % 10000000)
@@ -97,9 +62,7 @@ def attach_bookmark(paragraph, bm_name):
     paragraph._p.append(end)
     return bm_name
 
-
 def append_pageref_field(paragraph, bm_name, size=13, bold=False):
-    """Chèn trường PAGEREF chuẩn Word để tự động điền số trang thực xác thực."""
     for fld_type, instr, txt in [
         ("begin", None, None),
         (None, f" PAGEREF {bm_name} \\h ", None),
@@ -123,9 +86,7 @@ def append_pageref_field(paragraph, bm_name, size=13, bold=False):
         elif txt:
             run.text = txt
 
-
-def config_a4_309(sec, with_cover_border=False):
-    """Mục 1.2.1 QĐ 309: A4 (21 x 29,7 cm); Trái 3,5 cm; Phải 2,0 cm; Trên 2,5 cm; Dưới 2,5 cm; Header/Footer 1,0 cm."""
+def config_page(sec, with_cover_border=False):
     sec.page_width = Cm(21.0)
     sec.page_height = Cm(29.7)
     sec.left_margin = Cm(3.5)
@@ -150,9 +111,7 @@ def config_a4_309(sec, with_cover_border=False):
             f'</w:pgBorders>'
         ))
 
-
-def add_page_number_309(section, fmt="decimal", start=1):
-    """Mục 1.2.4.4 QĐ 309: Đánh số ở giữa trang và cỡ số 13 (La-mã thường i, ii... hoặc Á-rập 1, 2...)."""
+def add_page_number(section, fmt="decimal", start=1):
     for old in section._sectPr.findall(qn("w:pgNumType")):
         section._sectPr.remove(old)
     pgNumType = OxmlElement("w:pgNumType")
@@ -183,8 +142,7 @@ def add_page_number_309(section, fmt="decimal", start=1):
             el.text = text
         run._r.append(el)
 
-
-def set_table_borders_309(table, color="000000", sz="4"):
+def set_table_borders(table, color="000000", sz="4"):
     table._tbl.tblPr.append(parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
         f'<w:top w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
@@ -196,7 +154,6 @@ def set_table_borders_309(table, color="000000", sz="4"):
         f'</w:tblBorders>'
     ))
 
-
 def set_cell_margins(cell, top=65, bottom=65, left=95, right=95):
     cell._tc.get_or_add_tcPr().append(parse_xml(
         f'<w:tcMar {nsdecls("w")}>'
@@ -205,10 +162,8 @@ def set_cell_margins(cell, top=65, bottom=65, left=95, right=95):
         f'</w:tcMar>'
     ))
 
-
 def set_cell_bg(cell, hex_color):
     cell._tc.get_or_add_tcPr().append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>'))
-
 
 def set_row_cant_split(row, is_header=False):
     trPr = row._tr.get_or_add_trPr()
@@ -216,16 +171,12 @@ def set_row_cant_split(row, is_header=False):
     if is_header:
         trPr.append(OxmlElement("w:tblHeader"))
 
-
 def add_bottom_border_para(p):
     p._p.get_or_add_pPr().append(parse_xml(
         f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr>'
     ))
 
-
-# ================= HEADING & PARAGRAPH BUILDERS (QĐ 309) =================
 def add_front_heading(doc, title, page_break=True, in_toc=False):
-    """Tiêu đề các trang phần đầu & Tài liệu tham khảo / Phụ lục: Chữ in hoa, cỡ chữ 14, in đậm, đặt giữa dòng."""
     if page_break:
         doc.add_page_break()
     p = doc.add_paragraph()
@@ -240,10 +191,7 @@ def add_front_heading(doc, title, page_break=True, in_toc=False):
         _TOC_ITEMS.append((1, title.upper(), bm))
     return p
 
-
-def add_chapter_309(doc, chap_num, title, page_break=True):
-    """Mục 1.2.4.1 QĐ 309: Mỗi chương bắt đầu trang mới. Tên chương dưới chữ CHƯƠNG X.
-    Viết hoa, in đậm, cỡ chữ 14, số Á-rập, đặt giữa, KHÔNG dấu chấm hoặc dấu hai chấm."""
+def add_chapter(doc, chap_num, title, page_break=True):
     if page_break:
         doc.add_page_break()
     p = doc.add_paragraph()
@@ -259,10 +207,7 @@ def add_chapter_309(doc, chap_num, title, page_break=True):
     _TOC_ITEMS.append((1, f"Chương {chap_num}: {clean_title}", bm))
     return p
 
-
 def add_sec_level1(doc, num_str, title):
-    """Mục 1.2.4.2 QĐ 309 — Mục cấp 1: '1.1 MỤC CẤP 1'
-    Số Á-rập sát lề trái, CHỮ HOA, IN ĐẬM, cỡ 13, không dấu chấm sau số và không dấu chấm/hai chấm cuối dòng."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.left_indent = Cm(0)
@@ -278,10 +223,7 @@ def add_sec_level1(doc, num_str, title):
     _TOC_ITEMS.append((2, f"{num_clean} {title_clean}", bm))
     return p
 
-
 def add_sec_level2(doc, num_str, title):
-    """Mục 1.2.4.2 QĐ 309 — Mục cấp 2: '1.1.1 Mục cấp 2'
-    Cách lề trái 1,0 cm, chữ thường, IN ĐẬM (không nghiêng), cỡ 13, không dấu chấm/hai chấm."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.left_indent = Cm(1.0)
@@ -297,10 +239,7 @@ def add_sec_level2(doc, num_str, title):
     _TOC_ITEMS.append((3, f"{num_clean} {title_clean}", bm))
     return p
 
-
 def add_sec_level3(doc, num_str, title):
-    """Mục 1.2.4.2 QĐ 309 — Mục cấp 3: '1.1.1.1 Mục cấp 3'
-    Cách lề trái 1,0 cm, chữ thường, in đậm, cỡ 13 (KHÔNG đưa vào Mục lục theo Mục 2.6 QĐ 309)."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.left_indent = Cm(1.0)
@@ -314,9 +253,7 @@ def add_sec_level3(doc, num_str, title):
     set_run_font(p.add_run(f"{num_clean} {title_clean}"), size=13, bold=True, italic=False)
     return p
 
-
 def add_para(doc, text, bold_prefix=None, align=WD_ALIGN_PARAGRAPH.JUSTIFY, indent_cm=1.0, line_spacing=1.2, space_before=6):
-    """Mục 1.2.2 QĐ 309: Cỡ chữ 13, thụt đầu dòng 1,0 cm, cách dòng 1,2, Before 6 pt, After 0 pt."""
     p = doc.add_paragraph()
     p.alignment = align
     p.paragraph_format.line_spacing = line_spacing
@@ -329,9 +266,7 @@ def add_para(doc, text, bold_prefix=None, align=WD_ALIGN_PARAGRAPH.JUSTIFY, inde
     add_run_with_latin(p, text, size=13)
     return p
 
-
 def add_dash_item(doc, bold_prefix, text, line_spacing=1.2):
-    """Mục 1.2.4.3 QĐ 309: Đoạn liệt kê dùng dấu gạch ngang (-), cách lề 1,0 cm, cỡ chữ 13."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.line_spacing = line_spacing
@@ -344,9 +279,7 @@ def add_dash_item(doc, bold_prefix, text, line_spacing=1.2):
     add_run_with_latin(p, text, size=13)
     return p
 
-
-def add_formula_309(doc, formula_text, eq_num_str):
-    """Mục 1.2.5 QĐ 309: Công thức thống nhất, đánh số trong ngoặc đơn đặt bên phía lề phải."""
+def add_formula(doc, formula_text, eq_num_str):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.line_spacing = 1.2
@@ -358,9 +291,7 @@ def add_formula_309(doc, formula_text, eq_num_str):
     set_run_font(p.add_run(f"\t({eq_num_str})"), size=13)
     return p
 
-
 def add_source_note(doc, source_text):
-    """Mục 1.2.5 QĐ 309: Nguồn trích dẫn đặt ở phía dưới bảng, hình, canh giữa, in nghiêng, cỡ chữ 11, cách dòng 1,0."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.line_spacing = 1.0
@@ -369,12 +300,7 @@ def add_source_note(doc, source_text):
     set_run_font(p.add_run(f"Nguồn: {source_text}"), size=11, italic=True)
     return p
 
-
-def add_table_309(doc, table_num, title, headers, rows, widths_cm, col_aligns=None, source=None, track_in_list=True):
-    """Mục 1.2.5 QĐ 309:
-    - Tên bảng: chữ thường, cỡ chữ 13, đặt ở phía trên bảng, canh trái ('Bảng X.Y Tên bảng'), cách dòng 1,0.
-    - Trong bảng: cách dòng 1,0, cỡ chữ 12, cột số liệu canh phải, không cắt ngang dòng.
-    """
+def add_table(doc, table_num, title, headers, rows, widths_cm, col_aligns=None, source=None, track_in_list=True):
     full_caption = f"Bảng {table_num} {title.strip().rstrip('.')}"
     cp = doc.add_paragraph()
     cp.alignment = WD_ALIGN_PARAGRAPH.LEFT
@@ -391,7 +317,7 @@ def add_table_309(doc, table_num, title, headers, rows, widths_cm, col_aligns=No
     tbl = doc.add_table(rows=1, cols=len(headers))
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
-    set_table_borders_309(tbl, color="000000", sz="4")
+    set_table_borders(tbl, color="000000", sz="4")
 
     hdr_row = tbl.rows[0]
     set_row_cant_split(hdr_row, is_header=True)
@@ -432,12 +358,7 @@ def add_table_309(doc, table_num, title, headers, rows, widths_cm, col_aligns=No
         add_source_note(doc, source)
     return tbl
 
-
-def add_figure_309(doc, fig_num, title, filename, width_cm=14.5, source=None):
-    """Mục 1.2.5 QĐ 309:
-    - Hình để ở chế độ inline with text, canh giữa, không làm khung cho hình, cách dòng 1,0.
-    - Tên hình: chữ thường, cỡ chữ 13, đặt ở phía dưới hình, canh giữa ('Hình X.Y Tên hình').
-    """
+def add_figure(doc, fig_num, title, filename, width_cm=14.5, source=None):
     full = os.path.join(IMG_DIR, filename)
     if not os.path.isfile(full):
         return
@@ -469,19 +390,7 @@ def add_figure_309(doc, fig_num, title, filename, width_cm=14.5, source=None):
     if source:
         add_source_note(doc, source)
 
-
-# ================= TRANG BÌA CHÍNH & TRANG PHỤ BÌA (MỤC 2.1 & 2.2 QĐ 309) =================
-def build_cover_309(doc, is_subcover=False):
-    """
-    Mục 2.1 (Trang bìa chính) & Mục 2.2 (Trang phụ bìa) — trang 8 & 9 QĐ 309/QĐ-ĐHNCT:
-    - TRƯỜNG ĐẠI HỌC NAM CẦN THƠ / KHOA CÔNG NGHỆ THÔNG TIN: cỡ chữ 14, in đậm.
-    - Logo DNC chính giữa (trên Trang bìa chính).
-    - HỌ TÊN TÁC GIẢ (bìa phụ có thêm MSSV, LỚP): cỡ chữ 14, in đậm.
-    - TÊN ĐỀ TÀI: cỡ chữ 20, in đậm.
-    - ĐỒ ÁN CƠ SỞ 02 / Ngành / Mã số ngành: cỡ chữ 14, in đậm.
-    - CÁN BỘ HƯỚNG DẪN / HỌ TÊN CÁN BỘ HƯỚNG DẪN (bìa phụ): cỡ chữ 13, in đậm.
-    - Tháng - Năm: cỡ chữ 13, chữ thường.
-    """
+def build_cover(doc, is_subcover=False):
     p_top = doc.add_paragraph()
     p_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_top.paragraph_format.line_spacing = 1.3
@@ -550,9 +459,7 @@ def build_cover_309(doc, is_subcover=False):
     p_date.paragraph_format.space_after = Pt(0)
     set_run_font(p_date.add_run("Tháng 12 - 2026"), size=13, bold=False)
 
-
 def populate_index_entries(container_paragraphs, entries, is_toc=False):
-    """Điền danh sách dòng Mục lục / Danh sách bảng / Danh sách hình kèm chấm dẫn & số trang PAGEREF."""
     anchor = container_paragraphs[-1]
     parent = anchor._p.getparent()
     insert_idx = parent.index(anchor._p) + 1
@@ -579,14 +486,11 @@ def populate_index_entries(container_paragraphs, entries, is_toc=False):
         set_run_font(p.add_run(label + "\t"), size=13, bold=is_bold)
         append_pageref_field(p, bm, size=13, bold=is_bold)
 
-        # Di chuyển đoạn vừa tạo về đúng vị trí trang Mục lục / Danh sách bảng / Danh sách hình
         parent.remove(p._p)
         parent.insert(insert_idx, p._p)
         insert_idx += 1
 
-
 def add_trang_header_line(doc):
-    """Dòng chữ 'Trang' in nghiêng canh phải kèm gạch chân ngang theo đúng mẫu mục 2.6, 2.7, 2.8 trang 12 QĐ 309."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     p.paragraph_format.space_before = Pt(4)
@@ -596,9 +500,7 @@ def add_trang_header_line(doc):
     add_bottom_border_para(p)
     return p
 
-
 def add_reference_item(doc, prefix_plain, italic_title, suffix_plain):
-    """Mục 1.2.2, 1.2.7 & 2.11 QĐ 309: Cách dòng 1,0; cỡ chữ 13; dòng thứ 2 lùi vào 1,0 cm so với dòng thứ nhất."""
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.line_spacing = 1.0
@@ -614,8 +516,6 @@ def add_reference_item(doc, prefix_plain, italic_title, suffix_plain):
         set_run_font(p.add_run(suffix_plain), size=13)
     return p
 
-
-# ================= XÂY DỰNG TOÀN BỘ BÁO CÁO =================
 def create_report():
     global _BM_COUNTER, _TOC_ITEMS, _TABLE_ITEMS, _FIGURE_ITEMS
     _BM_COUNTER = 1
@@ -636,23 +536,16 @@ def create_report():
     normal.font.size = Pt(13)
     normal.font.color.rgb = BLACK
 
-    # ------------------------------------------------------------------
-    # PHẦN 1: TRANG BÌA CHÍNH & TRANG PHỤ BÌA (Không tính số trang — Mục 1.1, 2.1, 2.2)
-    # ------------------------------------------------------------------
     sec0 = doc.sections[0]
-    config_a4_309(sec0, with_cover_border=True)
-    build_cover_309(doc, is_subcover=False)
+    config_page(sec0, with_cover_border=True)
+    build_cover(doc, is_subcover=False)
     doc.add_page_break()
-    build_cover_309(doc, is_subcover=True)
+    build_cover(doc, is_subcover=True)
 
-    # ------------------------------------------------------------------
-    # PHẦN 2: CÁC TRANG ĐẦU ĐÁNH SỐ LA-MÃ CHỮ THƯỜNG (i, ii, iii... — Mục 1.1, 1.2.4.4)
-    # ------------------------------------------------------------------
     sec1 = doc.add_section()
-    config_a4_309(sec1, with_cover_border=False)
-    add_page_number_309(sec1, fmt="lowerRoman", start=1)
+    config_page(sec1, with_cover_border=False)
+    add_page_number(sec1, fmt="lowerRoman", start=1)
 
-    # TT 3: LỜI CẢM TẠ (Mục 2.4 — trang 11)
     add_front_heading(doc, "LỜI CẢM TẠ", page_break=False)
     add_para(doc, "Trong suốt quá trình học tập và thực hiện Đồ án cơ sở 02 tại Khoa Công nghệ thông tin, Trường Đại học Nam Cần Thơ, tôi đã nhận được sự giảng dạy tận tình cùng nhiều kiến thức chuyên môn quý báu từ quý Thầy Cô trong Khoa về Phát triển ứng dụng Web, Lập trình thiết bị di động, Xử lý ảnh và Trí tuệ nhân tạo.")
     add_para(doc, "Tôi xin bày tỏ lòng biết ơn sâu sắc đến Thầy Trần Văn Thiện đã trực tiếp định hướng đề tài mang ý nghĩa nhân văn thiết thực đối với cộng đồng người khiếm thị, đồng thời tận tình góp ý chuyên môn giúp tôi hoàn thiện hệ thống từ mô hình học sâu đến các ứng dụng vận hành thực tế trên máy tính, điện thoại iPhone và điện thoại Android.")
@@ -663,7 +556,6 @@ def create_report():
     p_sign1 = add_para(doc, "Người thực hiện\n\n\nLê Dương Huỳnh Tín", align=WD_ALIGN_PARAGRAPH.RIGHT, indent_cm=0)
     set_run_font(p_sign1.runs[0], size=13, bold=True)
 
-    # TT 4: TRANG CAM KẾT (Mục 2.5 — trang 11)
     add_front_heading(doc, "TRANG CAM KẾT", page_break=True)
     add_para(doc, "Tôi xin cam kết đồ án này được hoàn thành dựa trên các kết quả nghiên cứu của tôi và các kết quả nghiên cứu này chưa được dùng cho bất cứ đồ án hay khóa luận cùng cấp nào khác.")
     p_date2 = add_para(doc, "Cần Thơ, ngày ... tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.RIGHT, indent_cm=0)
@@ -672,7 +564,6 @@ def create_report():
     p_sign2 = add_para(doc, "Người thực hiện\n\n\nLê Dương Huỳnh Tín", align=WD_ALIGN_PARAGRAPH.RIGHT, indent_cm=0)
     set_run_font(p_sign2.runs[0], size=13, bold=True)
 
-    # TT 5: TRANG NHẬN XÉT CỦA CÁN BỘ HƯỚNG DẪN (Mục 1.1)
     add_front_heading(doc, "NHẬN XÉT CỦA CÁN BỘ HƯỚNG DẪN", page_break=True)
     for _ in range(13):
         add_para(doc, "." * 98, align=WD_ALIGN_PARAGRAPH.LEFT, indent_cm=0)
@@ -682,19 +573,15 @@ def create_report():
     p_sign3 = add_para(doc, "Cán bộ hướng dẫn\n(Ký và ghi rõ họ tên)", align=WD_ALIGN_PARAGRAPH.RIGHT, indent_cm=0)
     set_run_font(p_sign3.runs[0], size=13, bold=True)
 
-    # TT 6: MỤC LỤC (Mục 2.6 — trang 12)
     add_front_heading(doc, "MỤC LỤC", page_break=True)
     toc_anchor = add_trang_header_line(doc)
 
-    # TT 7: DANH SÁCH BẢNG (Mục 2.7 — trang 12)
     add_front_heading(doc, "DANH SÁCH BẢNG", page_break=True)
     tbl_anchor = add_trang_header_line(doc)
 
-    # TT 8: DANH SÁCH HÌNH (Mục 2.8 — trang 12)
     add_front_heading(doc, "DANH SÁCH HÌNH", page_break=True)
     fig_anchor = add_trang_header_line(doc)
 
-    # TT 9: DANH MỤC TỪ VIẾT TẮT (Mục 2.9 — trang 13: xếp ABC, không ghi đơn vị đo lường)
     add_front_heading(doc, "DANH MỤC TỪ VIẾT TẮT", page_break=True)
     abbrevs = [
         ("AI", "Trí tuệ nhân tạo (*Artificial Intelligence*)"),
@@ -732,20 +619,16 @@ def create_report():
         set_run_font(p.add_run(f"{code}\t:\t"), size=13, bold=True)
         add_run_with_latin(p, desc, size=13)
 
-    # ------------------------------------------------------------------
-    # PHẦN 3: NỘI DUNG CHÍNH — ĐÁNH SỐ Á-RẬP (1, 2, 3... — Mục 1.1, 1.2.4.4)
-    # ------------------------------------------------------------------
     sec2 = doc.add_section()
-    config_a4_309(sec2, with_cover_border=False)
-    add_page_number_309(sec2, fmt="decimal", start=1)
+    config_page(sec2, with_cover_border=False)
+    add_page_number(sec2, fmt="decimal", start=1)
 
-    # ==================== CHƯƠNG 1: GIỚI THIỆU ====================
-    add_chapter_309(doc, 1, "GIỚI THIỆU", page_break=False)
+    add_chapter(doc, 1, "GIỚI THIỆU", page_break=False)
 
     add_sec_level1(doc, "1.1", "Đặt vấn đề nghiên cứu")
     add_para(doc, "Trong giao dịch dân sinh hằng ngày tại Việt Nam, tiền mặt vẫn giữ vai trò phổ biến với chín mệnh giá đang lưu hành rộng rãi từ 1.000 đồng Việt Nam (VNĐ) đến 500.000 VNĐ, bao gồm ba mệnh giá tiền giấy cotton (1.000 VNĐ, 2.000 VNĐ, 5.000 VNĐ) và sáu mệnh giá tiền polymer (10.000 VNĐ đến 500.000 VNĐ). Đối với người khiếm thị, người suy giảm thị lực nặng và người cao tuổi, việc phân biệt chính xác các tờ tiền bằng xúc giác gặp rất nhiều trở ngại do chênh lệch kích thước vật lý giữa các mệnh giá polymer kề nhau chỉ khoảng vài milimét và bề mặt trơn nhẵn dễ bị mòn sau thời gian dài lưu thông.")
     add_para(doc, "Sự phát triển mạnh mẽ của Trí tuệ nhân tạo (*Artificial Intelligence* – AI) và mạng nơ-ron tích chập (*Convolutional Neural Network* – CNN) đã mở ra khả năng nhận dạng mệnh giá tiền tự động qua hình ảnh với độ chính xác cao (Sandler et al., 2018). Tuy nhiên, khi chuyển giao một mô hình học sâu từ môi trường thí nghiệm ra ứng dụng thực tế cho người khiếm thị, ba thách thức kỹ thuật nghiêm trọng thường xuyên phát sinh. Thứ nhất, các mạng phân loại tập đóng sử dụng hàm kích hoạt *Softmax* có xu hướng gán độ tin cậy rất cao từ 85% đến 100% cho cả những vật thể hoàn toàn không phải tiền như màn hình máy tính, túi nhựa, bàn phím hay khuôn mặt người, đòi hỏi cơ chế phát hiện dữ liệu ngoài phân phối huấn luyện (*Out-of-Distribution Detection* – OOD) đáng tin cậy (Lee et al., 2018). Thứ hai, bối cảnh nền xung quanh có màu sắc tương đồng (như bàn phím phát sáng màu xanh dương hoặc bìa sổ xanh) cùng tư thế cầm tiền xoay dọc hoặc che khuất góc dễ làm sai lệch kết quả giữa các cặp mệnh giá gần tông màu như 5.000 VNĐ, 20.000 VNĐ và 500.000 VNĐ. Thứ ba, người khiếm thị sử dụng đa dạng thiết bị từ máy tính cá nhân, điện thoại iPhone đến điện thoại Android ở cả nơi có mạng lẫn nơi không có kết nối mạng.")
-    add_para(doc, "Xuất phát từ nhu cầu thực tiễn trên và tuân thủ quy chuẩn trình bày học thuật của Trường Đại học Nam Cần Thơ (2016), đề tài “Xây dựng hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị” được thực hiện nhằm giải quyết trọn vẹn bài toán từ tối ưu thuật toán học sâu, lọc vật thể lạ hai tầng, thiết kế giao diện trợ năng tương phản cao đến triển khai đồng bộ trên Web, ứng dụng iPhone và ứng dụng Android chạy ngoại tuyến hoàn toàn.")
+    add_para(doc, "Xuất phát từ nhu cầu thực tiễn trên, đề tài “Xây dựng hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị” được thực hiện nhằm giải quyết trọn vẹn bài toán từ tối ưu thuật toán học sâu, lọc vật thể lạ hai tầng, thiết kế giao diện trợ năng tương phản cao đến triển khai đồng bộ trên Web, ứng dụng iPhone và ứng dụng Android chạy ngoại tuyến hoàn toàn.")
 
     add_sec_level1(doc, "1.2", "Mục tiêu nghiên cứu")
     add_sec_level2(doc, "1.2.1", "Mục tiêu chung")
@@ -767,10 +650,9 @@ def create_report():
     add_para(doc, "Đề tài được nghiên cứu, thu thập bổ sung dữ liệu ảnh tiền tự chụp, xây dựng phần mềm, triển khai thử nghiệm đám mây và hoàn thiện báo cáo tại Khoa Công nghệ thông tin (CNTT), Trường Đại học Nam Cần Thơ trong học kỳ I năm học 2026 – 2027 (từ tháng 9/2026 đến tháng 12/2026).")
 
     add_sec_level1(doc, "1.4", "Bố cục đồ án")
-    add_para(doc, "Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, nội dung chính của báo cáo được tổ chức thành sáu chương tuân thủ Quyết định số 309/QĐ-ĐHNCT của Trường Đại học Nam Cần Thơ (2016): Chương 1 trình bày đặt vấn đề, mục tiêu và phạm vi nghiên cứu; Chương 2 hệ thống hóa cơ sở lý luận và phương pháp nghiên cứu; Chương 3 phân tích và thiết kế hệ thống bằng ngôn ngữ mô hình hóa thống nhất (*Unified Modeling Language* – UML); Chương 4 trình bày chi tiết thuật toán suy luận đa góc nhìn, bộ lọc vật thể lạ hai tầng, tối ưu bộ nhớ đám mây và giải pháp di động; Chương 5 tổng hợp kết quả thực nghiệm mô hình, đặc tả giao diện trợ năng và kết quả kiểm thử; Chương 6 đúc kết các kết luận đạt được và đề xuất kiến nghị phát triển.")
+    add_para(doc, "Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, nội dung chính của báo cáo được tổ chức thành sáu chương như sau: Chương 1 trình bày đặt vấn đề, mục tiêu và phạm vi nghiên cứu; Chương 2 hệ thống hóa cơ sở lý luận và phương pháp nghiên cứu; Chương 3 phân tích và thiết kế hệ thống bằng ngôn ngữ mô hình hóa thống nhất (*Unified Modeling Language* – UML); Chương 4 trình bày chi tiết thuật toán suy luận đa góc nhìn, bộ lọc vật thể lạ hai tầng, tối ưu bộ nhớ đám mây và giải pháp di động; Chương 5 tổng hợp kết quả thực nghiệm mô hình, đặc tả giao diện trợ năng và kết quả kiểm thử; Chương 6 đúc kết các kết luận đạt được và đề xuất kiến nghị phát triển.")
 
-    # ==================== CHƯƠNG 2: CƠ SỞ LÝ LUẬN VÀ PHƯƠNG PHÁP NGHIÊN CỨU ====================
-    add_chapter_309(doc, 2, "CƠ SỞ LÝ LUẬN VÀ PHƯƠNG PHÁP NGHIÊN CỨU")
+    add_chapter(doc, 2, "CƠ SỞ LÝ LUẬN VÀ PHƯƠNG PHÁP NGHIÊN CỨU")
 
     add_sec_level1(doc, "2.1", "Cơ sở lý luận")
     add_sec_level2(doc, "2.1.1", "Mạng nơ-ron tích chập và kiến trúc học chuyển giao MobileNetV2")
@@ -779,15 +661,15 @@ def create_report():
 
     add_sec_level2(doc, "2.1.2", "Phát hiện vật thể lạ ngoài phân phối và dung hợp tâm cụm đặc trưng")
     add_para(doc, "Trong bài toán nhận diện tiền tệ ngoài đời thực, máy ảnh điện thoại liên tục thu vào các khung hình không chứa tờ tiền. Theo Lee et al. (2018), tầng phân loại tuyến tính cuối cùng kết hợp hàm *Softmax* phân hoạch toàn bộ không gian đặc trưng bằng các siêu phẳng kéo dài vô hạn, dẫn tới hiện tượng một mẫu nhiễu nằm rất xa đám mây dữ liệu tiền thật vẫn có thể rơi sâu vào vùng quyết định của một mệnh giá và nhận xác suất gần 100%. Để khắc phục, hệ thống trích xuất véc-tơ đặc trưng tại hai tầng liên tiếp gồm tầng gộp trung bình toàn cục (*Global Average Pooling* – `gap_layer`, số chiều 1.280) và tầng kết nối đầy đủ (`dense_2`, số chiều 256), sau đó đo độ tương đồng cô-sin với tâm cụm chuẩn hóa của từng lớp theo công thức (2.1):")
-    add_formula_309(doc, "s(u, c) = (u · p_c) / (||u||_2 · ||p_c||_2 + ε)", "2.1")
+    add_formula(doc, "s(u, c) = (u · p_c) / (||u||_2 · ||p_c||_2 + ε)", "2.1")
     add_para(doc, "Trong đó: s(u, c) là độ tương đồng cô-sin không thứ nguyên có giá trị trong đoạn [-1; 1] giữa mẫu đầu vào và lớp thứ c; u là véc-tơ đặc trưng của ảnh đang xét; p_c là véc-tơ tâm cụm chuẩn hóa bậc hai của lớp c; ký hiệu ||·||_2 biểu diễn chuẩn Euclide và ε = 10^-8 là hằng số dương rất nhỏ tránh chia cho không.")
     add_para(doc, "Bên cạnh việc dùng s(u, c) làm cổng kiểm soát loại bỏ vật thể lạ, nghiên cứu còn kết hợp điểm tương đồng tâm cụm hai tầng với véc-tơ xác suất gốc đã khử độ chệch lớp thông qua hàm dung hợp xác suất theo công thức (2.2):")
-    add_formula_309(doc, "z_c = (1 - α) · [ln(P_c) + b_c] + α · τ · [0,65 · s_dense(c) + 0,35 · s_gap(c)]", "2.2")
+    add_formula(doc, "z_c = (1 - α) · [ln(P_c) + b_c] + α · τ · [0,65 · s_dense(c) + 0,35 · s_gap(c)]", "2.2")
     add_para(doc, "Trong đó: z_c là điểm số tổng hợp của lớp thứ c (không thứ nguyên); P_c là xác suất dự đoán trung bình đa góc nhìn từ tầng *Softmax* của mạng; b_c là hệ số hiệu chỉnh độ chệch tiên nghiệm của lớp c; s_dense(c) và s_gap(c) lần lượt là độ tương đồng cô-sin tại tầng 256 chiều và tầng 1.280 chiều; α = 0,35 là trọng số dung hợp tâm cụm và τ = 10,0 là hệ số sắc nét nhiệt độ trước khi chuẩn hóa lại thành phân bố xác suất cuối cùng.")
 
     add_sec_level2(doc, "2.1.3", "Kỹ thuật bản đồ nhiệt giải thích mô hình Grad-CAM giải tích")
     add_para(doc, "Nhằm minh bạch hóa quyết định của AI và kiểm chứng mô hình thực sự tập trung vào con số mệnh giá, quốc huy hay họa tiết đặc trưng thay vì nhiễu nền, Selvaraju et al. (2017) đã giới thiệu phương pháp *Grad-CAM*. Gọi A^k là bản đồ đặc trưng thứ k có kích thước không gian 7 × 7 tại tầng kích hoạt tích chập cuối cùng (`out_relu`, 1.280 kênh) và y^c là xác suất đầu ra của lớp c, bản đồ nhiệt giải thích L^c được xác định theo công thức (2.3):")
-    add_formula_309(doc, "L^c = ReLU( Σ_k [ (1 / Z) · Σ_i Σ_j (∂y^c / ∂A^k_ij) ] · A^k )", "2.3")
+    add_formula(doc, "L^c = ReLU( Σ_k [ (1 / Z) · Σ_i Σ_j (∂y^c / ∂A^k_ij) ] · A^k )", "2.3")
     add_para(doc, "Trong đó: L^c là ma trận nhiệt độ chú ý kích thước 7 × 7 đã chuẩn hóa về đoạn [0; 1]; Z = 49 là tổng số điểm lưới không gian của bản đồ đặc trưng (đơn vị: điểm lưới); A^k_ij là giá trị kích hoạt tại tọa độ (i, j) của kênh thứ k và ReLU(x) = max(0, x) là hàm chỉnh lưu tuyến tính giữ lại các vùng đóng góp dương cho lớp dự đoán c. Nhờ cấu trúc phần đầu phân loại gồm chuỗi tầng chuẩn hóa lô, tầng kết nối đầy đủ và hàm *Softmax* hoàn toàn xác định, đạo hàm riêng ∂y^c / ∂A^k_ij có thể được tính trực tiếp bằng phép nhân ma trận giải tích trên thư viện đại số tuyến tính mà không cần nạp toàn bộ khung tính đạo hàm tự động nặng nề của TensorFlow trên máy chủ đám mây.")
 
     add_sec_level1(doc, "2.2", "Phương pháp nghiên cứu")
@@ -799,8 +681,7 @@ def create_report():
     add_dash_item(doc, "Khối dịch vụ suy luận AI và triển khai đám mây: ", "Xây dựng bằng ngôn ngữ Python 3.12 với khung FastAPI, ưu tiên nạp mô hình *LiteRT* bốn đầu ra định dạng dấu phẩy động 32 bit (`server_mobilenetv2_full.tflite`, dung lượng 9,71 MB) giúp tiết kiệm bộ nhớ từ 650 MB xuống còn 85 MB khi triển khai thực tế trên hạ tầng đám mây Render, kết hợp thư viện tổng hợp tiếng nói (*Text-to-Speech* – TTS) tiếng Việt tự động.")
     add_dash_item(doc, "Khối ứng dụng di động đa nền tảng: ", "Phát triển đồng thời ứng dụng PWA cho iPhone dựa trên chuẩn lưu trữ ứng dụng và giao diện âm thanh Web (*Web Audio API*) của Mozilla Developer Network (2024), cùng ứng dụng Android ngoại tuyến viết bằng ngôn ngữ Kotlin, giao diện *Jetpack Compose*, thư viện máy ảnh *CameraX* và bộ suy luận *LiteRT* của Google (2024).")
 
-    # ==================== CHƯƠNG 3: PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG ====================
-    add_chapter_309(doc, 3, "PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG")
+    add_chapter(doc, 3, "PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG")
 
     add_sec_level1(doc, "3.1", "Tổng quan kiến trúc đa nền tảng và quy trình nghiệp vụ")
     add_para(doc, "Hệ thống được thiết kế thành ba phân hệ thiết bị bổ trợ chặt chẽ cho nhau nhưng dùng chung chuẩn tiền xử lý ảnh và tập nhãn 10 lớp thống nhất, đảm bảo người khiếm thị có thể tiếp cận dịch vụ ở mọi hoàn cảnh sử dụng:")
@@ -811,7 +692,7 @@ def create_report():
     add_sec_level1(doc, "3.2", "Phân tích ca sử dụng và đặc tả chức năng")
     add_para(doc, "Trên cơ sở khảo sát thao tác thực tế của người sử dụng và người khiếm thị, toàn bộ hệ thống gồm bảy ca sử dụng chính trải đều trên ba nền tảng thiết bị được tổng hợp tại Bảng 3.1 và mô hình hóa trực quan tại Hình 3.1.")
 
-    add_table_309(
+    add_table(
         doc, "3.1", "Danh sách các ca sử dụng của hệ thống đa nền tảng năm 2026",
         ["Mã số", "Tên ca sử dụng", "Nền tảng", "Mô tả tóm tắt chức năng"],
         [
@@ -828,12 +709,12 @@ def create_report():
         source="Phân tích thiết kế hệ thống của tác giả, 2026"
     )
 
-    add_figure_309(doc, "3.1", "Sơ đồ ca sử dụng tổng quát của hệ thống nhận diện tiền Việt Nam", "uml_usecase.png", width_cm=14.8,
+    add_figure(doc, "3.1", "Sơ đồ ca sử dụng tổng quát của hệ thống nhận diện tiền Việt Nam", "uml_usecase.png", width_cm=14.8,
                    source="Thiết kế bằng ngôn ngữ UML của tác giả, 2026")
 
     add_para(doc, "Ba ca sử dụng cốt lõi đại diện cho ba môi trường vận hành gồm nhận diện ảnh tĩnh kèm giải thích mô hình trên Web (UC01), quét máy ảnh thời gian thực trên ứng dụng iPhone (UC04) và nhận diện ngoại tuyến kèm phản hồi xúc giác trên Android (UC05 – UC07) được đặc tả chi tiết tại Bảng 3.2, Bảng 3.3 và Bảng 3.4.")
 
-    add_table_309(
+    add_table(
         doc, "3.2", "Đặc tả ca sử dụng nhận diện từ ảnh và giải thích bản đồ nhiệt (UC01)",
         ["Hạng mục", "Nội dung đặc tả chi tiết"],
         [
@@ -846,7 +727,7 @@ def create_report():
         col_aligns=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.JUSTIFY]
     )
 
-    add_table_309(
+    add_table(
         doc, "3.3", "Đặc tả ca sử dụng quét máy ảnh sau và cài đặt ứng dụng trên iPhone (UC04)",
         ["Hạng mục", "Nội dung đặc tả chi tiết"],
         [
@@ -859,7 +740,7 @@ def create_report():
         col_aligns=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.JUSTIFY]
     )
 
-    add_table_309(
+    add_table(
         doc, "3.4", "Đặc tả ca sử dụng quét tiền ngoại tuyến, đọc tiếng Việt và rung trên Android (UC05 – UC07)",
         ["Hạng mục", "Nội dung đặc tả chi tiết"],
         [
@@ -874,19 +755,18 @@ def create_report():
     add_sec_level1(doc, "3.3", "Biểu đồ tuần tự và biểu đồ lớp của hệ thống")
     add_para(doc, "Trình tự tương tác thông điệp theo thời gian từ lúc người dùng đưa tờ tiền vào khung ngắm cho tới khi nhận được phản hồi âm thanh trên phân hệ Web – iPhone PWA được thể hiện tại Hình 3.2, trong khi quy trình xử lý khép kín hoàn toàn trên thiết bị của phân hệ Android ngoại tuyến được mô tả tại Hình 3.3.")
 
-    add_figure_309(doc, "3.2", "Biểu đồ tuần tự nhận diện tiền trên Web và iPhone kèm bộ lọc vật thể lạ hai tầng", "uml_seq_web.png", width_cm=15.0,
+    add_figure(doc, "3.2", "Biểu đồ tuần tự nhận diện tiền trên Web và iPhone kèm bộ lọc vật thể lạ hai tầng", "uml_seq_web.png", width_cm=15.0,
                    source="Thiết kế hệ thống của tác giả, 2026")
 
-    add_figure_309(doc, "3.3", "Biểu đồ tuần tự nhận diện tiền ngoại tuyến và phản hồi xúc giác trên Android", "uml_seq_android.png", width_cm=15.0,
+    add_figure(doc, "3.3", "Biểu đồ tuần tự nhận diện tiền ngoại tuyến và phản hồi xúc giác trên Android", "uml_seq_android.png", width_cm=15.0,
                    source="Thiết kế hệ thống của tác giả, 2026")
 
     add_para(doc, "Về mặt tổ chức mã nguồn hướng đối tượng, kiến trúc lớp của toàn bộ hệ thống được tách bạch rõ ràng giữa tầng điều khiển giao diện C# (`HomeController`, `RecognizeController`), tầng giao tiếp dịch vụ và quản lý tiến trình nền (`AiServiceClient`, `AiServiceLauncher`), lõi suy luận học sâu Python (`CurrencyRecognizer`) và ba lớp thành phần gốc bên phía ứng dụng Android Kotlin (`MainActivity`, `CurrencyClassifier`, `FeedbackHelper`) như trình bày tại Hình 3.4.")
 
-    add_figure_309(doc, "3.4", "Biểu đồ lớp tổng quát của hệ thống nhận diện tiền đa nền tảng", "uml_class.png", width_cm=15.0,
+    add_figure(doc, "3.4", "Biểu đồ lớp tổng quát của hệ thống nhận diện tiền đa nền tảng", "uml_class.png", width_cm=15.0,
                    source="Thiết kế hệ thống của tác giả, 2026")
 
-    # ==================== CHƯƠNG 4: XÂY DỰNG MÔ HÌNH, BỘ LỌC VÀ ỨNG DỤNG ĐA NỀN TẢNG ====================
-    add_chapter_309(doc, 4, "XÂY DỰNG MÔ HÌNH HỌC SÂU, BỘ LỌC VẬT THỂ LẠ VÀ ỨNG DỤNG ĐA NỀN TẢNG")
+    add_chapter(doc, 4, "XÂY DỰNG MÔ HÌNH HỌC SÂU, BỘ LỌC VẬT THỂ LẠ VÀ ỨNG DỤNG ĐA NỀN TẢNG")
 
     add_sec_level1(doc, "4.1", "Suy luận đa góc nhìn nhận biết vùng cắt và bộ lọc vật thể lạ hai tầng")
     add_sec_level2(doc, "4.1.1", "Kỹ thuật suy luận đa góc nhìn nhận biết vùng cắt và khử lệch xác suất")
@@ -916,7 +796,7 @@ def create_report():
     add_sec_level2(doc, "4.2.3", "Đóng gói ứng dụng Android ngoại tuyến và thiết kế bảng mã rung chín mệnh giá")
     add_para(doc, "Đối với nền tảng Android (`MobileApp`), mô hình gốc 26,95 MB được lượng tử hóa dải động sang tệp `currency_mobilenetv2.tflite` chỉ còn 2,83 MB (giảm 9,5 lần dung lượng) và cấu hình giữ nguyên không nén trong tệp `build.gradle.kts` để bộ máy *LiteRT* ánh xạ trực tiếp từ bộ nhớ chỉ đọc với 4 luồng xử lý. Nhằm hỗ trợ người khiếm thị nhận biết mệnh giá ngay cả tại nơi ồn ào như chợ hoặc bến xe, lớp `FeedbackHelper.kt` thiết kế hệ thống mã rung xúc giác có quy luật trực quan theo ba bậc độ lớn mệnh giá được quy định tại Bảng 4.1.")
 
-    add_table_309(
+    add_table(
         doc, "4.1", "Quy ước bảng mã rung xúc giác phân biệt 9 mệnh giá tiền Việt Nam trên Android",
         ["Nhóm mệnh giá", "Mệnh giá cụ thể", "Cấu trúc nhịp rung xúc giác", "Tổng thời lượng (ms)"],
         [
@@ -935,22 +815,21 @@ def create_report():
         source="Thiết kế giao diện xúc giác trên ứng dụng Android của tác giả, 2026"
     )
 
-    # ==================== CHƯƠNG 5: KẾT QUẢ NGHIÊN CỨU VÀ THỬ NGHIỆM HỆ THỐNG ====================
-    add_chapter_309(doc, 5, "KẾT QUẢ NGHIÊN CỨU VÀ THỬ NGHIỆM HỆ THỐNG")
+    add_chapter(doc, 5, "KẾT QUẢ NGHIÊN CỨU VÀ THỬ NGHIỆM HỆ THỐNG")
 
     add_sec_level1(doc, "5.1", "Kết quả huấn luyện và đánh giá định lượng mô hình học sâu")
     add_sec_level2(doc, "5.1.1", "Đối sánh mô hình CNN tự xây dựng, MobileNetV2 và bản nén di động")
     add_para(doc, "Quy trình thực nghiệm tổng thể từ khâu chuẩn bị dữ liệu, huấn luyện đối chứng hai kiến trúc mạng đến xuất bản suy luận đa nền tảng được minh họa tại Hình 5.1. Trên tập kiểm thử độc lập gồm 499 ảnh tiền thật, mô hình *MobileNetV2* học chuyển giao hai giai đoạn (8 chu kỳ đầu đóng băng khung xương với tốc độ học 10^-3, 10 chu kỳ sau mở khóa tinh chỉnh 40 tầng cuối với tốc độ học 10^-4) vượt trội rõ rệt so với mô hình CNN 4 khối tự xây dựng cả về tốc độ hội tụ lẫn độ ổn định hàm mất mát như thể hiện tại Hình 5.2.")
 
-    add_figure_309(doc, "5.1", "Sơ đồ kiến trúc đường ống huấn luyện và suy luận của hệ thống", "pipeline.jpg", width_cm=14.5,
+    add_figure(doc, "5.1", "Sơ đồ kiến trúc đường ống huấn luyện và suy luận của hệ thống", "pipeline.jpg", width_cm=14.5,
                    source="Kết quả thực nghiệm huấn luyện mô hình của tác giả, 2026")
 
-    add_figure_309(doc, "5.2", "Đồ thị độ chính xác và hàm mất mát trên tập kiểm định qua các chu kỳ huấn luyện", "training_curves.png", width_cm=14.8,
+    add_figure(doc, "5.2", "Đồ thị độ chính xác và hàm mất mát trên tập kiểm định qua các chu kỳ huấn luyện", "training_curves.png", width_cm=14.8,
                    source="Kết quả thực nghiệm huấn luyện trên Google Colab của tác giả, 2026")
 
     add_para(doc, "Số liệu đối sánh toàn diện giữa mô hình CNN tự xây dựng, mô hình *MobileNetV2* gốc, hệ thống suy luận *LiteRT* bốn đầu ra kết hợp đa góc nhìn nhận biết vùng cắt trên máy chủ và bản lượng tử hóa cho điện thoại Android được tổng hợp tại Bảng 5.1.")
 
-    add_table_309(
+    add_table(
         doc, "5.1", "Kết quả đối sánh hiệu năng các biến thể mô hình nhận diện tiền Việt Nam năm 2026",
         ["Mô hình / Cấu hình suy luận", "Độ chính xác (%)", "Điểm F1 vĩ mô (%)", "Dung lượng (MB)", "Thời gian CPU (ms)"],
         [
@@ -966,19 +845,19 @@ def create_report():
 
     add_para(doc, "Khi đối chiếu trực tiếp giữa tệp mô hình gốc `.keras` (26,95 MB) và tệp lượng tử hóa di động `.tflite` (2,83 MB) trên tập 60 ảnh tiền thật đại diện cho 10 lớp, cả hai mô hình cho nhãn dự đoán đồng thuận tuyệt đối 60/60 mẫu (tỷ lệ khớp 100,00%), chứng minh quá trình nén 9,5 lần sang Android không làm suy giảm chất lượng nhận dạng. Ma trận nhầm lẫn chi tiết trên tập kiểm thử độc lập, khả năng giải thích vùng chú ý *Grad-CAM* trên các trường hợp tiền bị nghiêng/thiếu sáng và kết quả dự đoán mẫu trên 10 lớp lần lượt được trình bày tại Hình 5.3, Hình 5.4 và Hình 5.5.")
 
-    add_figure_309(doc, "5.3", "Ma trận nhầm lẫn 10 lớp của mô hình MobileNetV2 trên tập kiểm thử độc lập", "confusion_matrix.png", width_cm=12.2,
+    add_figure(doc, "5.3", "Ma trận nhầm lẫn 10 lớp của mô hình MobileNetV2 trên tập kiểm thử độc lập", "confusion_matrix.png", width_cm=12.2,
                    source="Kết quả đánh giá trên tập kiểm thử 499 ảnh của tác giả, 2026")
 
-    add_figure_309(doc, "5.4", "Kiểm thử các trường hợp ảnh chụp khó kết hợp bản đồ nhiệt giải thích Grad-CAM", "edge_cases_gradcam.png", width_cm=14.5,
+    add_figure(doc, "5.4", "Kiểm thử các trường hợp ảnh chụp khó kết hợp bản đồ nhiệt giải thích Grad-CAM", "edge_cases_gradcam.png", width_cm=14.5,
                    source="Kết quả thực nghiệm của tác giả, 2026")
 
-    add_figure_309(doc, "5.5", "Minh họa kết quả dự đoán thực tế của mô hình trên 10 lớp dữ liệu", "test_predictions.png", width_cm=14.5,
+    add_figure(doc, "5.5", "Minh họa kết quả dự đoán thực tế của mô hình trên 10 lớp dữ liệu", "test_predictions.png", width_cm=14.5,
                    source="Kết quả thực nghiệm của tác giả, 2026")
 
     add_sec_level2(doc, "5.1.2", "Hiệu quả thực tế của suy luận đa góc nhìn và bộ lọc vật thể lạ hai tầng")
     add_para(doc, "Bảng 5.2 trình bày kết quả kiểm chứng chi tiết khi áp dụng đồng thời suy luận đa góc nhìn nhận biết vùng cắt, dung hợp xác suất tâm cụm và bộ lọc vật thể lạ hai tầng trên toàn bộ 317 ảnh tiền thật tự chụp cùng các tình huống gây nhầm lẫn điển hình đã ghi nhận trên điện thoại iPhone và máy quay máy tính.")
 
-    add_table_309(
+    add_table(
         doc, "5.2", "Kết quả kiểm chứng thực tế trên 317 ảnh tiền thật và các mẫu vật thể lạ năm 2026",
         ["Nhóm mẫu kiểm thử thực tế", "Kết quả phân loại", "Độ tin cậy (%)", "Tương đồng tầng 1280", "Tương đồng tầng 256"],
         [
@@ -1006,7 +885,7 @@ def create_report():
     add_sec_level2(doc, "5.2.2", "Kết quả thực hiện kịch bản kiểm thử tích hợp trên ba nền tảng")
     add_para(doc, "Hệ thống đã được kiểm thử toàn diện trên máy tính chạy Windows 11 (Visual Studio Code, tên miền bảo mật nội bộ `https://vnd-vision.ai`), trên hạ tầng đám mây trực tuyến Render (`https://vnd-vision-ai.onrender.com`), trên điện thoại iPhone thực tế (trình duyệt Safari và trình duyệt nhúng trong Zalo) và trên gói cài đặt Android ngoại tuyến. Kết quả 10 kịch bản kiểm thử chức năng và phi chức năng được tổng hợp tại Bảng 5.3.")
 
-    add_table_309(
+    add_table(
         doc, "5.3", "Kết quả thực hiện 10 kịch bản kiểm thử tích hợp toàn hệ thống năm 2026",
         ["Mã kiểm thử", "Nội dung kiểm thử", "Môi trường thực hiện", "Kết quả ghi nhận thực tế", "Đánh giá"],
         [
@@ -1026,8 +905,7 @@ def create_report():
         source="Nhật ký kiểm thử phần mềm của tác giả, 2026"
     )
 
-    # ==================== CHƯƠNG 6: KẾT LUẬN VÀ KIẾN NGHỊ ====================
-    add_chapter_309(doc, 6, "KẾT LUẬN VÀ KIẾN NGHỊ")
+    add_chapter(doc, 6, "KẾT LUẬN VÀ KIẾN NGHỊ")
 
     add_sec_level1(doc, "6.1", "Kết luận")
     add_para(doc, "Đối chiếu với mục tiêu nghiên cứu đặt ra ban đầu, Đồ án cơ sở 02 với đề tài “Xây dựng hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị” đã hoàn thành toàn diện cả về chiều sâu thuật toán học sâu lẫn khả năng triển khai phần mềm thực tế trên ba nền tảng thiết bị. Những kết quả chính đạt được của đề tài được đúc kết cụ thể như sau:")
@@ -1044,7 +922,6 @@ def create_report():
     add_dash_item(doc, "Mở rộng dữ liệu tiền cũ nát và bổ sung cảnh báo đặc điểm bảo an cơ bản: ", "Phối hợp thu thập thêm dữ liệu ảnh tiền bị nhăn, gập góc, ướt hoặc chụp ngược sáng cùng các vùng đặc trưng bảo an trên tiền polymer (cửa sổ trong suốt, mảng chữ dập nổi) để nâng cao độ bền vững của mô hình và hỗ trợ cảnh báo sớm các tờ tiền có dấu hiệu bất thường.")
     add_dash_item(doc, "Tăng cường điều khiển rảnh tay bằng giọng nói và hợp tác thử nghiệm cộng đồng: ", "Tích hợp lệnh điều khiển bằng giọng nói tiếng Việt tương thích sâu với trình đọc màn hình *TalkBack* trên Android và *VoiceOver* trên iOS, tự động bật đèn trợ sáng theo cảm biến cường độ sáng môi trường và triển khai thử nghiệm thực tế tại các hội người mù địa phương để tiếp nhận phản hồi cải tiến sản phẩm.")
 
-    # ==================== TÀI LIỆU THAM KHẢO (Mục 1.2.7 & 2.11 — trang 6, 7, 15–17) ====================
     add_front_heading(doc, "TÀI LIỆU THAM KHẢO", page_break=True, in_toc=True)
 
     p_vi = doc.add_paragraph()
@@ -1054,18 +931,11 @@ def create_report():
     p_vi.paragraph_format.keep_with_next = True
     set_run_font(p_vi.add_run("Tài liệu tiếng Việt"), size=13, bold=True)
 
-    # Xếp ABC theo Tên đối với tác giả người Việt (An -> Tuấn) và chữ cái đầu cơ quan (Trường)
     add_reference_item(
         doc,
         "Phạm Nguyễn Trường An và cộng sự (2023), ",
         "Tài liệu hướng dẫn thực hành Phát triển ứng dụng Web với ASP.NET Core MVC",
         ". Khoa Công nghệ thông tin, Trường Đại học Nam Cần Thơ, Cần Thơ. 112 trang."
-    )
-    add_reference_item(
-        doc,
-        "Trường Đại học Nam Cần Thơ (2016), ",
-        "Quyết định số 309/QĐ-ĐHNCT ngày 08/12/2016 về việc ban hành quy định cách trình bày chuyên đề, tiểu luận, khóa luận tốt nghiệp, đồ án tốt nghiệp",
-        ". Trường Đại học Nam Cần Thơ, Cần Thơ. 18 trang."
     )
     add_reference_item(
         doc,
@@ -1081,7 +951,6 @@ def create_report():
     p_en.paragraph_format.keep_with_next = True
     set_run_font(p_en.add_run("Tài liệu tiếng Anh"), size=13, bold=True)
 
-    # Xếp ABC theo Họ tác giả / Tên tổ chức nước ngoài: Google -> Lee -> Microsoft -> Mozilla -> Sandler -> Selvaraju
     add_reference_item(
         doc,
         "Google (2024), ",
@@ -1119,7 +988,6 @@ def create_report():
         ", 22-29 October 2017, Venice, Italy. IEEE, New York: 618-626."
     )
 
-    # ==================== PHỤ LỤC (Mục 1.2.2 & 2.12 — cách dòng 1,0; không ghi mục con vào Mục lục) ====================
     add_front_heading(doc, "PHỤ LỤC", page_break=True, in_toc=True)
 
     def add_app_heading(text):
@@ -1145,7 +1013,7 @@ def create_report():
         return p
 
     add_app_heading("Phụ lục A: Danh mục cấu trúc thư mục và tệp trọng yếu của hệ thống")
-    add_table_309(
+    add_table(
         doc, "A.1", "Cấu trúc các thư mục và tệp mã nguồn chính tại thư mục D:\\DoAn2_NhanDienTien",
         ["STT", "Đường dẫn thư mục / tệp", "Vai trò trong hệ thống"],
         [
@@ -1175,35 +1043,37 @@ def create_report():
     add_app_line("C.3 Cài đặt làm ứng dụng trên điện thoại iPhone: ", "Mở đường dẫn `https://vnd-vision-ai.onrender.com/Recognize/Mobile` bằng trình duyệt Safari trên iPhone, chạm biểu tượng Chia sẻ ở thanh dưới cùng, chọn mục Thêm vào Màn hình chính rồi bấm Thêm để khởi chạy toàn màn hình.")
     add_app_line("C.4 Cài đặt ứng dụng Android chạy ngoại tuyến hoàn toàn: ", "Tải tệp `NhanDienTienAI.apk` trực tiếp từ nút Tải APK Android trên Trang chủ (hoặc chép từ thư mục gốc dự án sang điện thoại Android 8.0 trở lên), tiến hành cài đặt, cấp quyền máy ảnh và sử dụng không cần kết nối mạng.")
 
-    # ------------------------------------------------------------------
-    # ĐIỀN MỤC LỤC, DANH SÁCH BẢNG, DANH SÁCH HÌNH KÈM TRƯỜNG SỐ TRANG THỰC (PAGEREF)
-    # ------------------------------------------------------------------
     populate_index_entries([toc_anchor], _TOC_ITEMS, is_toc=True)
     populate_index_entries([tbl_anchor], _TABLE_ITEMS, is_toc=False)
     populate_index_entries([fig_anchor], _FIGURE_ITEMS, is_toc=False)
 
-    # Bật cờ updateFields khi mở Word
     settings = doc.settings.element
     if settings.find(qn("w:updateFields")) is None:
         uf = OxmlElement("w:updateFields")
         uf.set(qn("w:val"), "true")
         settings.append(uf)
 
+    doc.core_properties.author = "Lê Dương Huỳnh Tín"
+    doc.core_properties.last_modified_by = "Lê Dương Huỳnh Tín"
+    doc.core_properties.comments = ""
+    doc.core_properties.title = "Xây dựng hệ thống AI nhận diện mệnh giá tiền Việt Nam hỗ trợ người khiếm thị"
+    doc.core_properties.subject = "Đồ án cơ sở 02"
+
     doc.save(OUT_DOCX)
-    print("SAVED_RAW_309_DOCX:", OUT_DOCX)
+    print("Saved:", OUT_DOCX)
     update_fields_via_word(OUT_DOCX)
 
-
 def update_fields_via_word(docx_path):
-    """Dùng Microsoft Word COM (hoặc WPS Writer dự phòng) cập nhật chính xác số trang PAGEREF thực tế và lưu lại."""
     ps_script = f"""
 $path = "{docx_path}"
 $app = $null
+$oldUser = $null
 try {{
     try {{ $app = New-Object -ComObject Word.Application }}
     catch {{ $app = New-Object -ComObject Kwps.Application }}
     $app.Visible = $false
     $app.DisplayAlerts = 0
+    try {{ $oldUser = $app.UserName; $app.UserName = "Lê Dương Huỳnh Tín" }} catch {{}}
     $doc = $app.Documents.Open($path)
     for ($pass = 1; $pass -le 2; $pass++) {{
         $doc.Repaginate()
@@ -1214,10 +1084,11 @@ try {{
     }}
     $doc.Save()
     $pages = $doc.ComputeStatistics(2)
-    Write-Host "WORD_FIELDS_UPDATED_OK TOTAL_PAGES=$pages"
+    Write-Host "Updated pages: $pages"
     $doc.Close($false)
 }} finally {{
     if ($app -ne $null) {{
+        if ($oldUser) {{ try {{ $app.UserName = $oldUser }} catch {{}} }}
         try {{ $app.Quit() }} catch {{}}
     }}
 }}
@@ -1229,7 +1100,6 @@ try {{
     print(res.stdout.strip())
     if res.stderr.strip():
         print("WORD_COM_WARN:", res.stderr.strip()[:300])
-
 
 if __name__ == "__main__":
     create_report()

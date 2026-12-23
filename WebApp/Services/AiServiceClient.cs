@@ -4,9 +4,6 @@ using CurrencyRecognitionWeb.Models;
 
 namespace CurrencyRecognitionWeb.Services
 {
-    /// <summary>
-    /// Typed HttpClient giao tiếp với dịch vụ AI Python (FastAPI) qua REST/JSON.
-    /// </summary>
     public class AiServiceClient
     {
         private readonly HttpClient _http;
@@ -34,7 +31,6 @@ namespace CurrencyRecognitionWeb.Services
             }
         }
 
-        /// <summary>Gửi ảnh sang /predict (tự động thử lại 1 lần nếu dịch vụ AI trên Render đang thức dậy từ trạng thái ngủ và trả 502/503/504).</summary>
         public async Task<AiPredictResult> PredictAsync(byte[] image, string fileName, bool gradcam, bool audio, bool roi = false)
         {
             HttpResponseMessage? resp = null;
@@ -102,7 +98,7 @@ namespace CurrencyRecognitionWeb.Services
                 var obj = await resp.Content.ReadFromJsonAsync<Dictionary<string, object>>();
                 if (obj != null && obj.TryGetValue("detail", out var d) && d != null) return d.ToString()!;
             }
-            catch { /* ignore */ }
+            catch { }
             return $"Dịch vụ AI báo lỗi HTTP {(int)resp.StatusCode}.";
         }
     }

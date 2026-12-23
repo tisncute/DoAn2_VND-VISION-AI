@@ -1,14 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Vẽ 4 sơ đồ UML tiếng Việt chuẩn Quyết định 309/QĐ-ĐHNCT (ĐH Nam Cần Thơ):
-- Sử dụng phông chữ Times New Roman tiếng Việt, chữ đen trên nền trắng.
-- Không đóng khung bao quanh toàn bộ bức hình (đúng mục 1.2.5 QĐ 309: 'không làm khung cho hình').
-- Độ phân giải cao để khi chèn inline with text rộng 14,5 - 15,0 cm hiển thị sắc nét khi in A4.
-"""
+import math
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = r"D:\DoAn2_NhanDienTien"
+ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(ROOT, "WebApp", "wwwroot", "images", "model")
 FONT_REG = r"C:\Windows\Fonts\times.ttf"
 FONT_BOLD = r"C:\Windows\Fonts\timesbd.ttf"
@@ -37,7 +31,6 @@ def draw_centered(draw, box, lines, font, fill=(0, 0, 0), line_gap=6):
 
 
 def draw_arrow(draw, x1, y1, x2, y2, dashed=False, width=3, head=13):
-    import math
     if dashed:
         dist = math.hypot(x2 - x1, y2 - y1)
         steps = max(1, int(dist // 16))
@@ -60,14 +53,12 @@ def build_usecase():
     im = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(im)
 
-    # Khối ranh giới hệ thống (ranh giới nội bộ UML, lề ngoài ảnh để trắng hoàn toàn không viền ảnh)
     sys_box = (410, 40, 1540, 900)
     d.rectangle(sys_box, outline=(0, 0, 0), width=3)
     draw_centered(d, (410, 52, 1540, 108),
                   ["HỆ THỐNG AI NHẬN DIỆN MỆNH GIÁ TIỀN VIỆT NAM HỖ TRỢ NGƯỜI KHIẾM THỊ"],
                   fnt(bold=True, size=26))
 
-    # Tác nhân (Actor stick figure)
     ax, ay = 175, 430
     d.ellipse((ax - 34, ay - 110, ax + 34, ay - 42), outline=(0, 0, 0), width=4)
     d.line((ax, ay - 42, ax, ay + 65), fill=(0, 0, 0), width=4)
@@ -243,4 +234,3 @@ if __name__ == "__main__":
     build_seq_web()
     build_seq_android()
     build_class_diagram()
-    print("GENERATED 4 VIETNAMESE UML PNG DIAGRAMS IN:", OUT_DIR)
