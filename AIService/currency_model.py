@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import importlib
 import io
 import os
 import threading
@@ -70,8 +71,7 @@ def find_model_path() -> Path | None:
 
 def _get_tflite_interpreter_cls():
     try:
-        from ai_edge_litert.interpreter import Interpreter
-        return Interpreter
+        return importlib.import_module("ai_edge_litert.interpreter").Interpreter
     except ImportError:
         import tensorflow as tf
         return tf.lite.Interpreter

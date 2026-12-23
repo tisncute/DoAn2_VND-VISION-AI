@@ -38,8 +38,8 @@ $cert = New-SelfSignedCertificate `
     -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.1") `
     -NotAfter (Get-Date).AddDays(365)
 
-$pwd = ConvertTo-SecureString -String "vndvisionai" -Force -AsPlainText
-Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $pwd | Out-Null
+$certPwd = ConvertTo-SecureString -String "vndvisionai" -Force -AsPlainText
+Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $certPwd | Out-Null
 Export-Certificate    -Cert $cert -FilePath $cerPath | Out-Null
 Import-Certificate    -FilePath $cerPath -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
 Remove-Item -Path $cerPath -Force -ErrorAction SilentlyContinue
